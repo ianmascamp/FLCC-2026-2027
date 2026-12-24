@@ -2,7 +2,7 @@
 
 Code and processed data for:
 
-> Campbell, I., Clemesha, R. E. S., O'Brien, T. A., O'Brien, J. P., Goddard, P. B., Zebaze, S., Baguskas, S., Guirguis, K., Iacobellis, S., & Merrifield, M. (submitted). *Coastal California fog and low cloud trends depend on cloud-base height and time period*. *Geophysical Research Letters*.
+> Campbell, I., Clemesha, R. E. S., Guirguis, K., Iacobellis, S., Baguskas, S., O'Brien, T. A., Zebaze, S., Goddard, P. B., & O'Brien, J. P. (submitted). *Coastal California fog and low cloud trends depend on cloud-base height and time period*. *Geophysical Research Letters*.
 
 The repository reproduces every figure in the main text and Supporting Information (SI). It covers fog and low cloud cover (FLCC) at ten coastal California airports, sorted by cloud-base height: fog (<400 m), low-level stratiform (LLS, 400–1000 m) and mid-level stratiform (MLS, 1000–2000 m). It also includes the GOES satellite FLCC climatology, population exposure, and radiosonde inversion-base heights.
 
