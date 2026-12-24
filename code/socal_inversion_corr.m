@@ -7,8 +7,19 @@
 %% against the annual land area (km^2) within the 25% cloud contour.
 clear; clc;
 
-inv_file  = 'socal_may_inversion_metrics.mat';
-area_file = 'socal_may_cloud_area.mat';
+%% ── Repository paths (relative; works on any computer) ──────────────────
+% Scripts live in code/; data in data/; downloaded third-party files in
+% external/; everything this script writes goes to output/.
+this_dir  = fileparts(mfilename('fullpath'));
+if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+repo_root = fileparts(this_dir);
+data_dir  = fullfile(repo_root, 'data');
+ext_dir   = fullfile(repo_root, 'external');
+out_dir   = fullfile(repo_root, 'output');
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+
+inv_file  = fullfile(out_dir, 'socal_may_inversion_metrics.mat');
+area_file = fullfile(out_dir, 'socal_may_cloud_area.mat');
 
 fprintf('Loading %s and %s...\n', inv_file, area_file);
 INV  = load(inv_file);
@@ -128,6 +139,6 @@ end
 sgtitle(fig, 'Southern California, May: Inversion-Base Height vs. 25% Cloud-Contour Land Area (1996-2025)', ...
     'FontSize', 12, 'FontWeight', 'bold');
 
-saveas(fig, 'socal_inversion_vs_cloud_area_scatter.png');
+saveas(fig, fullfile(out_dir, 'socal_inversion_vs_cloud_area_scatter.png'));
 fprintf('\nSaved socal_inversion_vs_cloud_area_scatter.png\n');
 fprintf('Done.\n');

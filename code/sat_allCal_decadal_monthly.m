@@ -1,7 +1,8 @@
-%% STANDALONE: All-California monthly GOES daytime low-cloud contours
-%% 1996-2025 climatological contour (contour_threshold) for each summer month,
-%% May-Sep, over a LandScan population map of California, with the population
-%% inside each month's contour printed in the upper right.
+%% STANDALONE: All-California decadal GOES daytime low-cloud contours
+%% Six panels: (a) summer (May-Sep mean), (b)-(f) May, Jun, Jul, Aug, Sep.
+%% Each panel shows the contour_threshold contour for 1996-2005, 2006-2015
+%% and 2016-2025, with the population inside each decade's contour printed
+%% in the upper right, over a LandScan population map.
 %%
 %% Cloud cells farther than coast_mask_km from the Pacific coast are set to
 %% NaN before contouring and population counts (the mask is not drawn).
@@ -11,17 +12,28 @@
 clear; clc;
 
 %% ========== CONFIGURATION ==========
-cache_file       = 'california_yearly_composites_daytime.mat';
-county_shapefile = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/cb_2024_us_county_500k/cb_2024_us_county_500k.shp';
-coast_shapefile  = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/gshhg-shp-2/GSHHS_shp/h/GSHHS_h_L1.shp';
-landscan_file    = '/Users/iancampbell/Downloads/landscan-usa-2021-day-assets/landscan-usa-2021-day/landscan-usa-2021-conus-day.tif';
+%% ── Repository paths (relative; works on any computer) ──────────────────
+% Scripts live in code/; data in data/; downloaded third-party files in
+% external/; everything this script writes goes to output/.
+this_dir  = fileparts(mfilename('fullpath'));
+if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+repo_root = fileparts(this_dir);
+data_dir  = fullfile(repo_root, 'data');
+ext_dir   = fullfile(repo_root, 'external');
+out_dir   = fullfile(repo_root, 'output');
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+
+cache_file       = fullfile(data_dir, 'california_yearly_composites_daytime.mat');
+county_shapefile = fullfile(ext_dir, 'cb_2024_us_county_500k', 'cb_2024_us_county_500k.shp');
+coast_shapefile  = fullfile(ext_dir, 'gshhg-shp', 'GSHHS_shp', 'h', 'GSHHS_h_L1.shp');
+landscan_file    = fullfile(ext_dir, 'landscan-usa-2021-day', 'landscan-usa-2021-conus-day.tif');
 
 contour_threshold = 0.25;       % 25%
 
 % Coastal distance mask (applied, not drawn)
 use_coast_mask  = true;
 coast_mask_km   = 80;
-coast_mask_side = 'land';       % 'land' = inland cells only; 'both' = also offshore
+coast_mask_side = 'land';
 pacific_max_lon = -115.5;
 
 % Map
@@ -32,14 +44,18 @@ ca_lat_lim = [32.3, 42.1];
 year_start = 1996;
 year_end   = 2025;
 
-out_png  = 'california_monthly_contours.png';
+out_png  = fullfile(out_dir, 'california_decadal_contours.png');
 save_png = true;
 
 %% ========== FIXED SETTINGS ==========
 years = year_start:year_end;
 summer_month_names = {'May', 'Jun', 'Jul', 'Aug', 'Sep'};
-month_colors = {[0.000 0.447 0.698], [0.337 0.706 0.914], [0.000 0.620 0.451], ...
-                [0.902 0.624 0.000], [0.835 0.369 0.000]};      % Okabe-Ito
+panel_months  = {'May-Sep', 'May', 'Jun', 'Jul', 'Aug', 'Sep'};
+panel_titles  = {'Summer (May–Sep)', 'May', 'June', 'July', 'August', 'September'};
+panel_letters = {'a', 'b', 'c', 'd', 'e', 'f'};
+decade_ranges = [1996 2005; 2006 2015; 2016 2025];
+decade_labels = {'1996–2005', '2006–2015', '2016–2025'};
+decade_colors = {[0.000 0.447 0.698], [0.835 0.369 0.000], [0.000 0.620 0.451]};  % Okabe-Ito
 pop_cmap_anchors = [0.98 0.98 0.96; 0.99 0.85 0.60; ...
                     0.98 0.55 0.20; 0.80 0.15 0.05; 0.45 0.02 0.02];
 pop_cmap = zeros(256, 3);
@@ -57,8 +73,6 @@ if size(yearly_monthly_composite, 4) ~= numel(years)
     error('Cache has %d years but year_start:year_end gives %d.', ...
         size(yearly_monthly_composite, 4), numel(years));
 end
-fprintf('GOES grid: lon %.2f to %.2f, lat %.2f to %.2f\n', ...
-    min(lon_vec), max(lon_vec), min(lat_vec), max(lat_vec));
 lon_lim = [max(ca_lon_lim(1), min(lon_vec)), min(ca_lon_lim(2), max(lon_vec))];
 lat_lim = [max(ca_lat_lim(1), min(lat_vec)), min(ca_lat_lim(2), max(lat_vec))];
 
@@ -79,34 +93,50 @@ else
     keep = true(numel(lon_vec), numel(lat_vec));
 end
 
-%% ========== MONTHLY CLIMATOLOGY + POPULATION ==========
-fields = cell(1, 5);
-for m = 1:5
-    Zm = mean(yearly_monthly_composite(:,:,m,:), 4, 'omitnan');
-    Zm(~keep) = NaN;
-    fields{m} = Zm;
+%% ========== DECADAL FIELDS (6 panels x 3 decades) ==========
+fields = cell(6, 3);
+for p = 1:6
+    for d = 1:3
+        yidx = years >= decade_ranges(d,1) & years <= decade_ranges(d,2);
+        Z = month_field(yearly_monthly_composite, yidx, panel_months{p}, summer_month_names);
+        Z(~keep) = NaN;
+        fields{p,d} = Z;
+    end
 end
-fprintf('Population inside each month''s contour...\n');
-pop_vals = pop_in_contours(fields, lon_vec, lat_vec, pop_sub, pop_lons, pop_lats, contour_threshold);
-for m = 1:5
-    fprintf('  %s: %.2f M\n', summer_month_names{m}, pop_vals(m));
+fprintf('Population inside each decadal contour (18 fields)...\n');
+pop_flat = pop_in_contours(fields(:)', lon_vec, lat_vec, pop_sub, pop_lons, pop_lats, contour_threshold);
+pop_vals = reshape(pop_flat, 6, 3);
+for p = 1:6
+    fprintf('  %-17s %s: %.2f M   %s: %.2f M   %s: %.2f M\n', panel_titles{p}, ...
+        decade_labels{1}, pop_vals(p,1), decade_labels{2}, pop_vals(p,2), ...
+        decade_labels{3}, pop_vals(p,3));
 end
 
 %% ========== FIGURE ==========
 [LON_TREND, LAT_TREND] = meshgrid(lon_vec, lat_vec);
-fig = figure('Position', [80, 40, 900, 950], 'Color', 'w');
-ax  = axes(fig);
-draw_base(ax, coast_S, counties_cb, ca_lon_lim, ca_lat_lim, land_color, Pd, lon_d, lat_d, pop_cmap);
-for m = 1:5
-    contour(ax, LON_TREND, LAT_TREND, fields{m}'*100, [contour_threshold contour_threshold]*100, ...
-        'LineWidth', 2.0, 'LineColor', month_colors{m});
+fig = figure('Position', [40, 40, 1500, 1150], 'Color', 'w');
+tl  = tiledlayout(fig, 2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+for p = 1:6
+    ax = nexttile(tl, p);
+    draw_base(ax, coast_S, counties_cb, ca_lon_lim, ca_lat_lim, land_color, Pd, lon_d, lat_d, pop_cmap);
+    for d = 1:3
+        contour(ax, LON_TREND, LAT_TREND, fields{p,d}'*100, [contour_threshold contour_threshold]*100, ...
+            'LineWidth', 1.8, 'LineColor', decade_colors{d});
+    end
+    finish_map(ax, ca_lon_lim, ca_lat_lim);
+    title(ax, sprintf('%s   %s', panel_letters{p}, panel_titles{p}), ...
+        'FontSize', 12, 'FontWeight', 'bold');
+    ax.TitleHorizontalAlignment = 'left';
+    key_text(ax, decade_labels, pop_vals(p,:), decade_colors, ...
+        sprintf('Population inside %.0f%% contour', contour_threshold*100), 8.5);
+    if p == 6
+        cb = colorbar(ax);
+        cb.Layout.Tile = 'east';      % one colorbar for all six maps
+        cb.Ticks = 0:4;  cb.TickLabels = {'0','10','100','1 k','10 k'};
+        cb.Label.String = 'Population per cell';  cb.FontSize = 9;
+    end
 end
-finish_map(ax, ca_lon_lim, ca_lat_lim);
-cb = colorbar(ax, 'eastoutside');
-cb.Ticks = 0:4;  cb.TickLabels = {'0','10','100','1 k','10 k'};
-cb.Label.String = 'Population per cell';  cb.FontSize = 9;
-key_text(ax, summer_month_names, pop_vals, month_colors, ...
-    sprintf('Population inside %.0f%% contour', contour_threshold*100), 10);
 
 if save_png
     exportgraphics(fig, out_png, 'Resolution', 300);

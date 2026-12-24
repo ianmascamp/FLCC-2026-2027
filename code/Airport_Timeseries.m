@@ -15,7 +15,18 @@ clear; clc;
 
 %% ========== USER-ADJUSTABLE SETTINGS ==========
 
-csv_path = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/CLC/CLC_monthly_all_products_1950_2026_04_043026.csv';
+%% ── Repository paths (relative; works on any computer) ──────────────────
+% Scripts live in code/; data in data/; downloaded third-party files in
+% external/; everything this script writes goes to output/.
+this_dir  = fileparts(mfilename('fullpath'));
+if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+repo_root = fileparts(this_dir);
+data_dir  = fullfile(repo_root, 'data');
+ext_dir   = fullfile(repo_root, 'external');
+out_dir   = fullfile(repo_root, 'output');
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+
+csv_path = fullfile(data_dir, 'CLC_monthly_all_products_1950_2026_04_043026.csv');
 
 time_period = 'day';         % 'day', 'night', '7PST' or '19PST'
 

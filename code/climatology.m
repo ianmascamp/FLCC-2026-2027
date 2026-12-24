@@ -12,8 +12,19 @@ clear; clc;
 
 %% === Settings ===
 
-csv_path  = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/CLC/CLC_monthly_all_products_1950_2026_04_043026.csv';
-clim_path = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/CLC/climatology_24hr_all_airports.csv';
+%% ── Repository paths (relative; works on any computer) ──────────────────
+% Scripts live in code/; data in data/; downloaded third-party files in
+% external/; everything this script writes goes to output/.
+this_dir  = fileparts(mfilename('fullpath'));
+if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+repo_root = fileparts(this_dir);
+data_dir  = fullfile(repo_root, 'data');
+ext_dir   = fullfile(repo_root, 'external');
+out_dir   = fullfile(repo_root, 'output');
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+
+csv_path  = fullfile(data_dir, 'CLC_monthly_all_products_1950_2026_04_043026.csv');
+clim_path = fullfile(data_dir, 'climatology_24hr_all_airports.csv');
 
 summer_months = 5:9;   % May–Sep
 month_names   = {'May', 'Jun', 'Jul', 'Aug', 'Sep'};
@@ -381,7 +392,7 @@ function draw_combined_figure(mat_400, mat_mid, mat_high, ...
     hold(ov, 'off');
 
     % To save a clean, high-resolution copy instead of a screenshot:
-    % exportgraphics(fig, [strrep(plot_title, ' ', '_') '.png'], 'Resolution', 300);
+    % exportgraphics(fig, fullfile(out_dir, [strrep(plot_title, ' ', '_') '.png']), 'Resolution', 300);
 end
 
 %% ============================================================

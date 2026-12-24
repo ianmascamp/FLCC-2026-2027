@@ -12,8 +12,19 @@
 clear; clc;
 
 %% ========== CONFIGURATION ==========
-cache_file       = 'california_yearly_composites_daytime.mat';
-county_shapefile = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/cb_2024_us_county_500k/cb_2024_us_county_500k.shp';
+%% ── Repository paths (relative; works on any computer) ──────────────────
+% Scripts live in code/; data in data/; downloaded third-party files in
+% external/; everything this script writes goes to output/.
+this_dir  = fileparts(mfilename('fullpath'));
+if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+repo_root = fileparts(this_dir);
+data_dir  = fullfile(repo_root, 'data');
+ext_dir   = fullfile(repo_root, 'external');
+out_dir   = fullfile(repo_root, 'output');
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+
+cache_file       = fullfile(data_dir, 'california_yearly_composites_daytime.mat');
+county_shapefile = fullfile(ext_dir, 'cb_2024_us_county_500k', 'cb_2024_us_county_500k.shp');
 
 year_start = 1996;
 year_end   = 2025;
@@ -26,8 +37,8 @@ min_months = 3;         % fewest valid months needed for a summer mean
 lon_lim = [-125, -114];
 lat_lim = [32, 42];
 
-out_png   = 'california_cloud_trend_maps_daytime.png';
-out_stats = 'california_cloud_trend_maps_daytime.mat';
+out_png   = fullfile(out_dir, 'california_cloud_trend_maps_daytime.png');
+out_stats = fullfile(out_dir, 'california_cloud_trend_maps_daytime.mat');
 
 %% ========== FIXED SETTINGS ==========
 years        = year_start:year_end;

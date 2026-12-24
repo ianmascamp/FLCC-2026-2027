@@ -6,10 +6,21 @@
 clear; clc;
 
 %% ========== CONFIGURATION ==========
-cache_file       = 'california_yearly_composites_daytime.mat';
-county_shapefile = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/cb_2024_us_county_500k/cb_2024_us_county_500k.shp';
-coast_shapefile  = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/gshhg-shp-2/GSHHS_shp/h/GSHHS_h_L1.shp';
-landscan_file    = '/Users/iancampbell/Downloads/landscan-usa-2021-day-assets/landscan-usa-2021-day/landscan-usa-2021-conus-day.tif';
+%% ── Repository paths (relative; works on any computer) ──────────────────
+% Scripts live in code/; data in data/; downloaded third-party files in
+% external/; everything this script writes goes to output/.
+this_dir  = fileparts(mfilename('fullpath'));
+if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+repo_root = fileparts(this_dir);
+data_dir  = fullfile(repo_root, 'data');
+ext_dir   = fullfile(repo_root, 'external');
+out_dir   = fullfile(repo_root, 'output');
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+
+cache_file       = fullfile(data_dir, 'california_yearly_composites_daytime.mat');
+county_shapefile = fullfile(ext_dir, 'cb_2024_us_county_500k', 'cb_2024_us_county_500k.shp');
+coast_shapefile  = fullfile(ext_dir, 'gshhg-shp', 'GSHHS_shp', 'h', 'GSHHS_h_L1.shp');
+landscan_file    = fullfile(ext_dir, 'landscan-usa-2021-day', 'landscan-usa-2021-conus-day.tif');
 
 contour_threshold = 0.25;
 
@@ -204,7 +215,7 @@ for y = 1:numel(years)
     fprintf('    %d: %.0f\n', years(y), area_series(y));
 end
 
-save('socal_may_cloud_area.mat', 'years', 'area_series', 'decade_area_avg', 'decade_labels');
+save(fullfile(out_dir, 'socal_may_cloud_area.mat'), 'years', 'area_series', 'decade_area_avg', 'decade_labels');
 fprintf('Saved socal_may_cloud_area.mat\n');
 
 ax_d = subplot(2,2,4); set(ax_d, 'Position', panel_pos{4});
@@ -224,7 +235,7 @@ set(ax_d, 'FontSize', 10.5, 'Box', 'on', 'Layer', 'top');
 grid(ax_d, 'on'); ax_d.YGrid = 'on'; ax_d.XGrid = 'off';
 add_panel_label(ax_d, 'd');
 
-saveas(fig, 'california_figure4_merged.png');
+saveas(fig, fullfile(out_dir, 'california_figure4_merged.png'));
 fprintf('\nSaved california_figure4_merged.png\n');
 fprintf('Done.\n');
 

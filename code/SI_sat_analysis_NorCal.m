@@ -13,10 +13,21 @@
 clear; clc;
 
 %% ========== CONFIGURATION ==========
-cache_file       = 'california_yearly_composites_daytime.mat';
-county_shapefile = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/cb_2024_us_county_500k/cb_2024_us_county_500k.shp';
-coast_shapefile  = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/gshhg-shp-2/GSHHS_shp/h/GSHHS_h_L1.shp';
-landscan_file    = '/Users/iancampbell/Downloads/landscan-usa-2021-day-assets/landscan-usa-2021-day/landscan-usa-2021-conus-day.tif';
+%% ── Repository paths (relative; works on any computer) ──────────────────
+% Scripts live in code/; data in data/; downloaded third-party files in
+% external/; everything this script writes goes to output/.
+this_dir  = fileparts(mfilename('fullpath'));
+if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+repo_root = fileparts(this_dir);
+data_dir  = fullfile(repo_root, 'data');
+ext_dir   = fullfile(repo_root, 'external');
+out_dir   = fullfile(repo_root, 'output');
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+
+cache_file       = fullfile(data_dir, 'california_yearly_composites_daytime.mat');
+county_shapefile = fullfile(ext_dir, 'cb_2024_us_county_500k', 'cb_2024_us_county_500k.shp');
+coast_shapefile  = fullfile(ext_dir, 'gshhg-shp', 'GSHHS_shp', 'h', 'GSHHS_h_L1.shp');
+landscan_file    = fullfile(ext_dir, 'landscan-usa-2021-day', 'landscan-usa-2021-conus-day.tif');
 
 contour_threshold = 0.15;       % 15%
 
@@ -37,7 +48,7 @@ pacific_max_lon = -115.5;
 year_start = 1996;
 year_end   = 2025;
 
-out_png  = 'norcal_contours_population.png';
+out_png  = fullfile(out_dir, 'norcal_contours_population.png');
 save_png = true;
 
 %% ========== FIXED SETTINGS ==========

@@ -37,18 +37,29 @@ config.ca_airports = {'KACV','KOAK','KSFO','KMRY','KVBG','KNTD', ...
 
 %% ── FILE PATHS ───────────────────────────────────────────────────────────
 
-paths.sst_mean   = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/Desktop/SST/sst.mean.nc';
-paths.sst_clim   = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/Desktop/SST/sst.ltm.nc';
-paths.rachel_sst = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/CLC2025/rachelSST.nc';
-paths.pdo        = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/Downloads2/pdoSummerMeans.mat';
+%% ── Repository paths (relative; works on any computer) ──────────────────
+% Scripts live in code/; data in data/; downloaded third-party files in
+% external/; everything this script writes goes to output/.
+this_dir  = fileparts(mfilename('fullpath'));
+if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+repo_root = fileparts(this_dir);
+data_dir  = fullfile(repo_root, 'data');
+ext_dir   = fullfile(repo_root, 'external');
+out_dir   = fullfile(repo_root, 'output');
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+
+paths.sst_mean   = fullfile(ext_dir, 'icoads', 'sst.mean.nc');
+paths.sst_clim   = fullfile(ext_dir, 'icoads', 'sst.ltm.nc');
+paths.rachel_sst = fullfile(data_dir, 'rachelSST.nc');
+paths.pdo        = fullfile(data_dir, 'pdoSummerMeans.mat');
 
 % Cloud file selected automatically from height_class toggle
 switch config.height_class
     case 1000
-        paths.cloud_file = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/Downloads2/finalclc1000.mat';
+        paths.cloud_file = fullfile(data_dir, 'finalclc1000.mat');
         cloud_var_name   = 'T_out_filled_1000';   % fallback: T_out_1000
     case 2000
-        paths.cloud_file = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/Desktop/CLC2025/finalclc2000.mat';
+        paths.cloud_file = fullfile(data_dir, 'finalclc2000.mat');
         cloud_var_name   = 'T_out_filled_2000';   % fallback: T_out_2000
     otherwise
         error('config.height_class must be 1000 or 2000 (got %d)', config.height_class);

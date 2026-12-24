@@ -21,7 +21,18 @@ clear; clc;
 
 %% === Settings ===
 
-csv_path = '/Users/iancampbell/Library/Mobile Documents/com~apple~CloudDocs/CLC/CLC_monthly_all_products_1950_2026_04_043026.csv';
+%% ── Repository paths (relative; works on any computer) ──────────────────
+% Scripts live in code/; data in data/; downloaded third-party files in
+% external/; everything this script writes goes to output/.
+this_dir  = fileparts(mfilename('fullpath'));
+if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+repo_root = fileparts(this_dir);
+data_dir  = fullfile(repo_root, 'data');
+ext_dir   = fullfile(repo_root, 'external');
+out_dir   = fullfile(repo_root, 'output');
+if ~exist(out_dir, 'dir'), mkdir(out_dir); end
+
+csv_path = fullfile(data_dir, 'CLC_monthly_all_products_1950_2026_04_043026.csv');
 
 stations      = {'KACV','KOAK','KSFO','KMRY','KVBG','KNTD','KLAX','KLGB','KSAN','KNZY'};
 year_range    = 1950:2025;   % also the averaging period for the climatology
@@ -34,7 +45,6 @@ height_labels = {'<400 m', '400-1000 m', '1000-2000 m'};
 
 % Export of the paper figure (Figure 4)
 save_figs = true;
-out_dir   = pwd;   % folder the PNGs are written to
 fig_width = 9.0;   % inches; text width of a LANDSCAPE letter page, 1-inch margins
 
 nYears    = length(year_range);
