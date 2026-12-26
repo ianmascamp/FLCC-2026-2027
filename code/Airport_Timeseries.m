@@ -1,25 +1,23 @@
-%% Airport Cloud Cover Time Series
-% Produces 9 figures, each with 10 subplots (one per airport):
-%   1-6: combined <=2000m (fog + LLS + MLS): May, June, July, August,
-%        September, and the summer (May-Sep) mean
-%   7-9: summer mean for each height class: <400m, 400-1000m, 1000-2000m
+% Figures S2-S10: summer cloud cover time series at each airport.
+% Makes 9 figures, each with one panel per airport:
+%   1-5  all cloud below 2000 m, for May, June, July, August and September
+%   6    same, for the May-Sep mean
+%   7-9  May-Sep mean for each height class (<400, 400-1000, 1000-2000 m)
 %
-% Reads the raw monthly CSV directly; no .mat file is needed.
-% The CSV columns are cumulative (all cloud at or below 400, 1000, 2000m):
-%   <400m      = *_400
-%   400-1000m  = *_1000 - *_400
-%   1000-2000m = *_2000 - *_1000
-%   <=2000m    = *_2000
+% Reads the monthly CSV directly. The CSV columns are cumulative (all cloud
+% at or below 400, 1000 or 2000 m), so the height classes are:
+%   <400 m      = *_400
+%   400-1000 m  = *_1000 - *_400
+%   1000-2000 m = *_2000 - *_1000
+%   <=2000 m    = *_2000
 
 clear; clc;
 
-%% ========== USER-ADJUSTABLE SETTINGS ==========
-
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -28,6 +26,7 @@ if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 csv_path = fullfile(data_dir, 'CLC_monthly_all_products_1950_2026_04_043026.csv');
 
+%% Settings
 time_period = 'day';         % 'day', 'night', '7PST' or '19PST'
 
 year_range    = 1950:2025;
@@ -50,7 +49,7 @@ manual_ylim      = [0 60];   % used only if fixed_ylim = true
 line_color   = [0 0.4470 0.7410];  % MATLAB default blue
 trend_color  = [0.85 0.1 0.1];      % red trend line
 
-%% ========== LOAD RAW CSV ==========
+%% Load raw CSV
 
 switch time_period
     case 'day',   col_prefix = 'day';          period_label = 'Daytime';
@@ -64,15 +63,15 @@ fprintf('Loading CSV...\n');
 T = readtable(csv_path);
 csv_airports = upper(strtrim(T.airport));
 
-%% ========== BUILD MONTHLY SERIES ==========
+%% Build monthly series
 
 n_airports_target = length(airport_codes_target);
 nYears            = length(year_range);
 n_summer          = length(summer_months);
 
-% cum_data: [nYears x n_airports_target x n_summer x 3], cumulative levels
+% c_data: [nYears x n_airports_target x n_summer x 3], cumulative levels
 levels   = [400, 1000, 2000];
-cum_data = NaN(nYears, n_airports_target, n_summer, 3);
+c_data = NaN(nYears, n_airports_target, n_summer, 3);
 
 for j = 1:n_airports_target
     airport = airport_codes_target{j};
@@ -93,25 +92,25 @@ for j = 1:n_airports_target
         for m = 1:n_summer
             rows = find(in_airport & T.month == summer_months(m));
             [found, y_idx] = ismember(T.year(rows), year_range);
-            cum_data(y_idx(found), j, m, h) = vals(rows(found));
+            c_data(y_idx(found), j, m, h) = vals(rows(found));
         end
     end
 end
 
 % If the CSV stores fractions (0-1), convert to percent to match the labels
-if max(cum_data(:)) <= 1
-    cum_data = cum_data * 100;
+if max(c_data(:)) <= 1
+    c_data = c_data * 100;
     fprintf('Values look like fractions (0-1); converted to percent.\n');
 end
 
 % Monthly series: combined <=2000m, then the three separate height classes
-combined   = cum_data(:, :, :, 3);
-class_data = {cum_data(:, :, :, 1), ...
-              cum_data(:, :, :, 2) - cum_data(:, :, :, 1), ...
-              cum_data(:, :, :, 3) - cum_data(:, :, :, 2)};
+combined   = c_data(:, :, :, 3);
+class_data = {c_data(:, :, :, 1), ...
+              c_data(:, :, :, 2) - c_data(:, :, :, 1), ...
+              c_data(:, :, :, 3) - c_data(:, :, :, 2)};
 class_labels = {'<400m', '400-1000m', '1000-2000m'};
 
-%% ========== LIST OF FIGURES TO DRAW ==========
+%% List of figures to draw
 % One entry per figure: data [nYears x n_airports_target], period, height class
 
 fig_data = {};  fig_period = {};  fig_class = {};
@@ -142,7 +141,7 @@ for j = 1:n_airports_target
         nYears * n_summer - sum(n_valid_months(:, j)));
 end
 
-%% ========== DRAW FIGURES ==========
+%% Draw figures
 
 for f = 1:n_figures
 
@@ -157,7 +156,7 @@ for f = 1:n_figures
         hold on;
 
         if all(isnan(ts))
-            % No data for this airport — leave blank panel
+            % No data for this airport - leave blank panel
             axis off;
             title(sprintf('%s (no data)', airport), 'FontSize', 10);
             continue;
@@ -211,7 +210,7 @@ end
 
 fprintf('\n=== Generated %d figures, %d subplots each ===\n', n_figures, n_airports_target);
 
-%% ========== LOCAL FUNCTION ==========
+%% Local function
 
 function avg = summer_average(monthly, min_months)
 % Mean over months (3rd dimension), skipping missing months. Years with

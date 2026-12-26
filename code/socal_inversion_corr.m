@@ -1,17 +1,20 @@
-%% STANDALONE: Does May inversion-base height explain the 25% cloud-contour
-%% land-area trend in Southern California?
-%% Loads:
-%%   socal_may_inversion_metrics.mat  (from socal_may_inversion_metrics.m)
-%%   socal_may_cloud_area.mat         (saved by california_figure4_merged.m, panel d)
-%% Correlates each inversion metric (mean ZBASE, median ZBASE, frac>800m)
-%% against the annual land area (km^2) within the 25% cloud contour.
+% Figure S14: does the May inversion-base height go along with the change in
+% Southern California's May cloud area?
+% Correlates three inversion metrics (mean ZBASE, median ZBASE, percent of
+% soundings above 800 m) with the land area inside the 25% cloud contour,
+% year by year.
+%
+% Needs two files in output/, so run these first:
+%   socal_inversion_metrics.m -> socal_may_inversion_metrics.mat
+%   Sat_Analysis_paper.m      -> socal_may_cloud_area.mat
+
 clear; clc;
 
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -25,7 +28,7 @@ fprintf('Loading %s and %s...\n', inv_file, area_file);
 INV  = load(inv_file);
 AREA = load(area_file);
 
-% ---- Align on common years (in case either series has gaps) ----
+% Line the two up on the years they share, in case either has gaps
 [years_common, ia, ib] = intersect(INV.years, AREA.years);
 years_common = years_common(:);   % force column, avoids row/column broadcast bugs below
 ia = ia(:); ib = ib(:);
@@ -43,7 +46,7 @@ metrics = {mean_zbase, median_zbase, frac_high};
 metric_names = {'Mean May ZBASE (m)', 'Median May ZBASE (m)', 'Fraction ZBASE > 800m (%)'};
 metric_short = {'mean_zbase', 'median_zbase', 'frac_high800'};
 
-%% ========== CORRELATIONS ==========
+%% Correlations
 fprintf('\n=== Correlation: May inversion-base metrics vs. 25%% contour land area (SoCal) ===\n');
 fprintf('N years = %d (%d-%d)\n\n', numel(years_common), years_common(1), years_common(end));
 
@@ -71,7 +74,7 @@ for k = 1:numel(metrics)
     results.(metric_short{k}).n          = n_valid;
 end
 
-%% ========== DECADE-AVERAGE COMPARISON ==========
+%% Decade-average comparison
 decade1_idx = find(years_common >= 1996 & years_common <= 2005);
 decade2_idx = find(years_common >= 2006 & years_common <= 2015);
 decade3_idx = find(years_common >= 2016 & years_common <= 2025);
@@ -99,7 +102,7 @@ for d = 1:3
         mean(frac_high(idx), 'omitnan'), mean(area_km2(idx), 'omitnan'));
 end
 
-%% ========== SCATTER PLOTS ==========
+%% Scatter plots
 fig = figure('Position', [80, 80, 1500, 460]);
 for k = 1:numel(metrics)
     ax = subplot(1, 3, k);

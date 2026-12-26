@@ -1,31 +1,24 @@
-%% ============================================================
-% DAYTIME PCA OF SUMMER CLOUD HEIGHT CLASSES
-% Coastal California airports, May-September, 1950-2025
+% Figure 2 and Figure S16: PCA of daytime summer cloud cover by height class.
+% Ten coastal California airports, May-Sep, 1950-2025.
 %
-% Daytime = 07:00, 10:00, 13:00 and 16:00 PST (the day_* columns).
+% "Daytime" is the average of the 07, 10, 13 and 16 PST obs (the day_* columns).
+% Height classes come from differencing the cumulative columns:
+%   <400 m      = day_400
+%   400-1000 m  = day_1000 - day_400
+%   1000-2000 m = day_2000 - day_1000
 %
-% Everything here uses daytime data only. Each airport's climatology is
-% computed from its own day_* columns and is used to calculate anomalies.
-% No 24-hour data are used.
-%
-% PCA and trends: missing months are filled with the daytime climatology.
-% Correlation matrix: NOT filled. Each pair of airports uses the years in
-% which both have at least min_months observed months.
-%
-%   <400 m        = day_400
-%   400-1000 m    = day_1000 - day_400
-%   1000-2000 m   = day_2000 - day_1000
-%% ============================================================
+% Anomalies are relative to each airport's own daytime climatology (no 24-hr
+% data anywhere). For the PCA and the trends, missing months are filled with
+% that climatology. The airport-by-airport correlation matrix is NOT filled:
+% each pair only uses years where both airports have at least min_months months.
 
 clear; clc;
 
-%% === Settings ===
-
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -34,6 +27,7 @@ if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 csv_path = fullfile(data_dir, 'CLC_monthly_all_products_1950_2026_04_043026.csv');
 
+%% Settings
 stations      = {'KACV','KOAK','KSFO','KMRY','KVBG','KNTD','KLAX','KLGB','KSAN','KNZY'};
 year_range    = 1950:2025;   % also the averaging period for the climatology
 summer_months = 5:9;         % May-Sep
@@ -43,14 +37,14 @@ day_hours     = [7 10 13 16];                          % PST
 
 height_labels = {'<400 m', '400-1000 m', '1000-2000 m'};
 
-% Export of the paper figure (Figure 4)
+% Save the paper figures (Figure 2 and S16) as PNGs
 save_figs = true;
-fig_width = 9.0;   % inches; text width of a LANDSCAPE letter page, 1-inch margins
+fig_width = 9.0;   % inches; text width of a landscape letter page with 1-inch margins
 
 nYears    = length(year_range);
 nStations = length(stations);
 
-%% === Load data ===
+%% Load data
 
 fprintf('Loading CSV...\n');
 T = readtable(csv_path);
@@ -59,7 +53,7 @@ levels = [T.(day_cols{1}), T.(day_cols{2}), T.(day_cols{3})];
 
 check_day_hours(T, day_cols, day_hours, ap_col, stations, year_range, summer_months);
 
-%% === Build daytime anomalies ===
+%% Build daytime anomalies
 
 [X400, Xmid, Xhigh, n_filled, clim] = build_daytime_anomalies( ...
     ap_col, T.year, T.month, levels, stations, year_range, summer_months);
@@ -71,9 +65,7 @@ x_vals      = (1:nYears)';
 xticks_idx  = find(mod(year_range, 10) == 0);
 year_labels = arrayfun(@num2str, year_range, 'UniformOutput', false);
 
-%% ============================================================
-% MULTILEVEL PCA (all three height classes together)
-%% ============================================================
+%% Multilevel PCA (all three height classes together)
 
 X     = [X400 Xmid Xhigh];
 X_std = X ./ std(X);
@@ -93,7 +85,7 @@ for m = 1:3
         C_mode(j) = corr(X_std(:,j), pc);
     end
 
-    %% === FIGURES 1-3: MULTILEVEL PC1, PC2, PC3 ===
+    % Quick-look figure for each mode (not in the paper)
 
     figure('Position', [100 100 1400 900]);
 
@@ -127,12 +119,10 @@ for m = 1:3
         m, m, explained(m)), 'FontSize', 14)
 end
 
-%% ============================================================
-% INDIVIDUAL PCA FOR EACH HEIGHT CLASS
-%% ============================================================
+%% Individual PCA for each height class
 
 X_cells = {X400, Xmid, Xhigh};
-n_modes = 2;     % PC1 (Figure 4) and PC2 (Figure 8)
+n_modes = 2;     % PC1 (Figure 2) and PC2 (Figure S16)
 socal   = ismember(stations, {'KNTD','KLAX','KLGB','KSAN','KNZY'});
 
 % Cell arrays indexed {mode}{height class}; numeric arrays (mode, height class)
@@ -182,12 +172,9 @@ end
 pcs = pcs_m{1};  fits = fits_m{1};  C_cells = C_m{1};
 r_vals = r_m(1,:);  p_vals = p_m(1,:);  slopes = slope_m(1,:);  expl = expl_m(1,:);
 
-%% ============================================================
-% FIGURE 4: COMBINED PAPER FIGURE, one row per height class
-%   left:   PC1 time series
-%   middle: correlation of each station with PC1
-%   right:  airport x airport correlation matrix, NOT gap-filled
-%% ============================================================
+%% Figure 2: PC1 for each height class (one row each)
+% left: PC1 time series, middle: each station's correlation with PC1,
+% right: airport-by-airport correlation matrix (not gap-filled)
 
 % Matrix: observed months only, years with data at both airports.
 % (The PCA needs a value for every year, so it still uses the filled series.)
@@ -208,9 +195,7 @@ if save_figs
     exportgraphics(fig4, fullfile(out_dir, 'combined_PCA_Daytime.png'), 'Resolution', 600);
 end
 
-%% ============================================================
-% FIGURE 8: PC2, same layout without the matrix column
-%% ============================================================
+%% Figure S16: same as Figure 2 but for PC2, without the matrix column
 
 fig8 = plot_combined(year_range, stations, height_labels, pcs_m{2}, fits_m{2}, ...
     r_m(2,:), p_m(2,:), slope_m(2,:), expl_m(2,:), C_m{2}, X_cells, {}, fig_width, 2);
@@ -227,9 +212,7 @@ for k = 1:3
     end
 end
 
-%% ============================================================
-% FIGURE 5: STATION TIME SERIES - KSAN & KMRY
-%% ============================================================
+%% Extra check: anomaly time series at KSAN and KMRY (not in the paper)
 
 ts_names = {'KSAN', 'KMRY'};
 
@@ -264,9 +247,7 @@ for row = 1:3
 end
 sgtitle('Station Anomaly Time Series - KSAN and KMRY - Daytime', 'FontSize', 14)
 
-%% ============================================================
-% FIGURE 6: DIAGNOSTIC - 1000-2000 m anomaly per airport, 1998 in red
-%% ============================================================
+%% Extra check: 1000-2000 m anomaly at each airport, 1998 in red (not in the paper)
 
 i98 = find(year_range == 1998);
 
@@ -291,9 +272,7 @@ sgtitle('1000-2000 m Cloud Anomaly per Airport - Daytime (1998 in red)', 'FontSi
 
 fprintf('\n=== Daytime analysis complete ===\n');
 
-%% ============================================================
-% LOCAL FUNCTIONS
-%% ============================================================
+%% Local functions
 
 function [X400, Xmid, Xhigh, n_filled, clim] = build_daytime_anomalies( ...
                         ap_col, yr_col, mo_col, levels, airports, years, months)
@@ -473,17 +452,17 @@ end
 
 function fig = plot_combined(years, stations, height_labels, pcs, fits, ...
                 r_vals, p_vals, slopes, expl, C_cells, X_cells, R_cells, fig_width, mode)
-% Paper figure, one row per height class: PC time series, station
+% The paper figure, one row per height class: PC time series, station
 % correlations and, if R_cells is not empty, the airport x airport matrix.
-% mode: 1 for PC1, 2 for PC2 (labels only). Panels are placed by hand,
-% Panels are placed in inches. gap_row leaves room for the x labels under every row.
+% mode: 1 for PC1, 2 for PC2 (only changes the labels). Panels are placed
+% by hand in inches; gap_row leaves room for the x labels under each row.
 
     fs       = 10;     % axis labels, ticks, statistics and key, in points
     fs_title = 10;     % panel titles (bold)
     fs_cell  = 9;      % r values in the matrices
     nS       = length(stations);
 
-    % --- Layout in inches: adjust these to move things ---
+    % Layout in inches - change these to move things around
     left = 0.56;  gap1 = 0.60;  gap2 = 0.52;  right = 0.05;
     w_mat  = 2.30;                              % matrix width
     row_h  = 1.30;                              % height of every panel
@@ -521,7 +500,7 @@ function fig = plot_combined(years, stations, height_labels, pcs, fits, ...
     for row = 1:3
         y0 = bottom + (3 - row) * (row_h + gap_row);
 
-        % --- Left: PC time series ---
+        % Left: PC time series
         ax = axes('Units', 'inches', 'Position', [left y0 w_left row_h]);
         plot(years, pcs{row}, 'o-', 'Color', [0.5 0.5 0.5], 'LineWidth', 0.6, 'MarkerSize', 3);
         hold on
@@ -548,7 +527,7 @@ function fig = plot_combined(years, stations, height_labels, pcs, fits, ...
             draw_key(lo - 0.17*rng_pc, fs)
         end
 
-        % --- Middle: correlation of each station with the PC ---
+        % Middle: correlation of each station with the PC
         ax = axes('Units', 'inches', 'Position', [x_mid y0 w_mid row_h]);
         bar(1:nS, C_cells{row}, 'FaceColor', bar_colors{row}, 'EdgeColor', edge_colors{row});
         hold on
@@ -570,7 +549,7 @@ function fig = plot_combined(years, stations, height_labels, pcs, fits, ...
         xticklabels(stations)
         xtickangle(ax, 45)
 
-        % --- Right: airport x airport correlation matrix ---
+        % Right: airport x airport correlation matrix
         if ~show_matrix
             continue
         end

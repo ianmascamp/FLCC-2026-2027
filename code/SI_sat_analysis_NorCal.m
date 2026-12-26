@@ -1,23 +1,22 @@
-%% STANDALONE: Northern California GOES daytime low-cloud figure (15% threshold)
-%% (a) 1996-2025 climatological contour for each summer month, May-Sep,
-%%     with the population inside each month's contour
-%% (b) Decadal contours (1996-2005, 2006-2015, 2016-2025) for decadal_month
-%% (c) Annual population inside the pop_month contour, 1996-2025,
-%%     with decadal means as dashed segments
-%%
-%% Optional coastal mask: cloud cells farther than coast_mask_km from the
-%% Pacific coastline are set to NaN before contouring and population counts.
-%%
-%% Needs the Mapping Toolbox (shaperead, maptrimp, polysplit, readgeoraster).
-%% Not yet run in MATLAB.
+% Northern California GOES daytime low clouds, using a 15% threshold.
+% (a) 1996-2025 average contour for each month May-Sep, with the number of
+%     people inside each one
+% (b) contours for each decade (1996-2005, 2006-2015, 2016-2025) for decadal_month
+% (c) people inside the pop_month contour each year, with the decade
+%     averages as dashed lines
+%
+% Cloud cells more than coast_mask_km inland are set to NaN before the
+% contours and population counts.
+%
+% Needs the Mapping Toolbox (shaperead, maptrimp, polysplit, readgeoraster).
+
 clear; clc;
 
-%% ========== CONFIGURATION ==========
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -51,7 +50,7 @@ year_end   = 2025;
 out_png  = fullfile(out_dir, 'norcal_contours_population.png');
 save_png = true;
 
-%% ========== FIXED SETTINGS ==========
+%% Fixed settings
 years = year_start:year_end;
 summer_month_names = {'May', 'Jun', 'Jul', 'Aug', 'Sep'};
 decade_ranges = [1996 2005; 2006 2015; 2016 2025];
@@ -73,7 +72,7 @@ for c = 1:3
 end
 land_color = pop_cmap(1,:);     % unpopulated land matches the lowest population color
 
-%% ========== LOAD GOES CACHE ==========
+%% Load GOES cache
 fprintf('Loading %s...\n', cache_file);
 load(cache_file, 'yearly_monthly_composite', 'lon_subset_trend', 'lat_subset_trend');
 lon_vec = lon_subset_trend(:);
@@ -84,13 +83,13 @@ if size(yearly_monthly_composite, 4) ~= numel(years)
 end
 [LON_TREND, LAT_TREND] = meshgrid(lon_vec, lat_vec);
 
-%% ========== LOAD SHAPEFILES ==========
+%% Load shapefiles
 fprintf('Loading shapefiles...\n');
 counties_cb = shaperead(county_shapefile);
 coast_S = shaperead(coast_shapefile, 'BoundingBox', ...
     [lon_lim(1)-2, lat_lim(1)-2; lon_lim(2)+2, lat_lim(2)+2]);
 
-%% ========== LOAD LANDSCAN (NorCal subset only) ==========
+%% Load LandScan (NorCal subset only)
 fprintf('Loading LandScan...\n');
 [pop_raw, pop_R] = readgeoraster(landscan_file);
 [pr, pc] = size(pop_raw);
@@ -107,7 +106,7 @@ pop_lons = pop_lons_full(ilon);
 land_P = pop_sub > 0;
 fprintf('LandScan subset: %d x %d cells, %.2f M people\n', size(pop_sub), sum(pop_sub(:))/1e6);
 
-%% ========== COASTAL MASK ==========
+%% Coastal mask
 if use_coast_mask
     [keep, dist_km, is_land] = build_coast_mask(lon_vec, lat_vec, coast_S, ...
         lat_lim, coast_mask_km, coast_mask_side, pacific_max_lon);
@@ -116,7 +115,7 @@ else
     dist_km = [];  is_land = [];
 end
 
-%% ========== (a) MONTHLY CLIMATOLOGY + POPULATION ==========
+%% (a) monthly climatology + population
 clim_m = mean(yearly_monthly_composite, 4, 'omitnan');
 pop_month_vals = zeros(1, 5);
 for m = 1:5
@@ -127,7 +126,7 @@ for m = 1:5
         summer_month_names{m}, pop_month_vals(m), contour_threshold*100);
 end
 
-%% ========== (b) DECADAL FIELDS ==========
+%% (b) decadal fields
 dec_fields = cell(1,3);
 for d = 1:3
     yidx = years >= decade_ranges(d,1) & years <= decade_ranges(d,2);
@@ -135,7 +134,7 @@ for d = 1:3
     dec_fields{d}(~keep) = NaN;
 end
 
-%% ========== (c) ANNUAL POPULATION ==========
+%% (c) annual population
 fprintf('Annual population inside the %s contour...\n', pop_month);
 pop_series = nan(1, numel(years));
 for y = 1:numel(years)
@@ -151,11 +150,11 @@ for d = 1:3
     fprintf('  %s mean: %.2f M\n', decade_labels{d}, dec_pop(d));
 end
 
-%% ========== FIGURE ==========
+%% Figure
 fig = figure('Position', [80, 80, 1150, 900], 'Color', 'w');
 tl  = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-% ---------- (a) monthly contours ----------
+% (a) monthly contours
 ax_a = nexttile(tl, 1);
 draw_land(ax_a, coast_S, lon_lim, lat_lim, land_color);
 draw_pop_background(ax_a, pop_lons, pop_lats, pop_sub, pop_cmap);
@@ -180,7 +179,7 @@ text(ax_a, 0.97, 0.97, pop_lines, 'Units', 'normalized', 'FontSize', 9, ...
     'FontWeight', 'bold', 'HorizontalAlignment', 'right', 'VerticalAlignment', 'top', ...
     'BackgroundColor', [1 1 1 0.8], 'Margin', 3, 'Interpreter', 'tex');
 
-% ---------- (b) decadal contours ----------
+% (b) decadal contours
 ax_b = nexttile(tl, 2);
 draw_land(ax_b, coast_S, lon_lim, lat_lim, land_color);
 draw_pop_background(ax_b, pop_lons, pop_lats, pop_sub, pop_cmap);
@@ -203,7 +202,7 @@ cb = colorbar(ax_b, 'eastoutside');
 cb.Ticks = 0:4;  cb.TickLabels = {'0','10','100','1 k','10 k'};
 cb.Label.String = 'Population per cell';  cb.FontSize = 8;
 
-% ---------- (c) annual population ----------
+% (c) annual population
 ax_c = nexttile(tl, 3, [1 2]);
 hold(ax_c, 'on');
 for d = 1:3
@@ -227,9 +226,7 @@ end
 fprintf('Done.\n');
 
 
-%% =========================================================================
-%% HELPER FUNCTIONS
-%% =========================================================================
+%% Helper functions
 
 function pop_M = pop_in_contour(Z, LON_TREND, LAT_TREND, pop_sub, LON_P, LAT_P, land_P, thr)
     % People (millions) in populated land cells where the cloud fraction > thr.

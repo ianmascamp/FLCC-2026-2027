@@ -1,22 +1,21 @@
-%% STANDALONE: 30-year GOES daytime cloud cover trend maps, California
-%% Six panels: Summer (May-Sep mean), May, Jun, Jul, Aug, Sep.
-%%   Color          = linear (OLS) trend, cloud fraction per decade, where p < p_color
-%%   White          = |trend| < 0.025 per decade, or not significant
-%%   Black contours = p < p_contour (drawn whatever the size of the trend)
-%%
-%% Input: california_yearly_composites_daytime.mat, containing
-%%   yearly_monthly_composite  [nlon x nlat x 5 months (May-Sep) x nyears]
-%%   lon_subset_trend, lat_subset_trend
-%%
-%% Needs the Mapping Toolbox (shaperead). No Statistics Toolbox needed.
+% Figure S13: 30-year (1996-2025) trends in GOES daytime cloud cover.
+% Six maps: the May-Sep mean, then May through September.
+%   colored        = OLS trend in cloud fraction per decade, where p < p_color
+%   white          = trend smaller than 0.025 per decade, or not significant
+%   black contours = p < p_contour, however small the trend
+%
+% Input is data/california_yearly_composites_daytime.mat, where
+% yearly_monthly_composite is [lon x lat x month (May-Sep) x year].
+% Needs the Mapping Toolbox for shaperead; the trends don't need the
+% Statistics Toolbox.
+
 clear; clc;
 
-%% ========== CONFIGURATION ==========
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -40,7 +39,7 @@ lat_lim = [32, 42];
 out_png   = fullfile(out_dir, 'california_cloud_trend_maps_daytime.png');
 out_stats = fullfile(out_dir, 'california_cloud_trend_maps_daytime.mat');
 
-%% ========== FIXED SETTINGS ==========
+%% Fixed settings
 years        = year_start:year_end;
 panel_titles = {'Summer', 'May', 'June', 'July', 'August', 'September'};
 
@@ -50,7 +49,7 @@ trend_cmap = [ 94  14  32; 163  42  49; 199 103  83; 255 255 255; ...
 trend_lim   = 0.1;
 trend_ticks = -0.1:0.025:0.1;
 
-%% ========== LOAD GOES CACHE ==========
+%% Load GOES cache
 fprintf('Loading %s...\n', cache_file);
 load(cache_file, 'yearly_monthly_composite', 'lon_subset_trend', 'lat_subset_trend');
 Y   = double(yearly_monthly_composite);
@@ -73,7 +72,7 @@ if max(abs(diff(lon) - mean(diff(lon)))) > 0.1*abs(mean(diff(lon))) || ...
     warning('Grid spacing is uneven; the colored cells may be slightly misplaced.');
 end
 
-%% ========== TRENDS ==========
+%% Trends
 nlon = numel(lon);  nlat = numel(lat);  nyr = numel(years);
 trend_dec = nan(nlon, nlat, 6);      % fraction per decade
 pval      = nan(nlon, nlat, 6);
@@ -104,7 +103,7 @@ for k = 1:6
 end
 save(out_stats, 'trend_dec', 'pval', 'lon', 'lat', 'years', 'panel_titles');
 
-%% ========== COUNTY LINES ==========
+%% County lines
 fprintf('Loading county shapefile...\n');
 counties = shaperead(county_shapefile);
 counties = counties(strcmp({counties.STATEFP}, '06'));
@@ -114,7 +113,7 @@ for i = 1:numel(counties)
     cy = [cy, counties(i).Y(:)', NaN]; %#ok<AGROW>
 end
 
-%% ========== FIGURE ==========
+%% Figure
 [LON, LAT] = meshgrid(lon, lat);
 fig = figure('Position', [50, 50, 1430, 900], 'Color', 'w');
 
@@ -168,9 +167,7 @@ print(fig, out_png, '-dpng', '-r300');
 fprintf('Saved %s and %s\n', out_png, out_stats);
 
 
-%% =========================================================================
-%% HELPER FUNCTIONS
-%% =========================================================================
+%% Helper functions
 
 function [b, p] = ols_trend(F, years, min_years)
     % Least-squares slope per year and two-sided p-value for each row of F

@@ -1,22 +1,18 @@
-%% ============================================================
-% SUMMER MONTHLY MEAN CLOUD FRACTION HEATMAPS
-% Coastal California Airports — Day, Night, and Climatology
-% Source: CLC_monthly CSV + climatology CSV
+% Figure 1: summer cloud fraction by month and height class at the 10 airports.
+% Left: heatmap of mean cloud fraction for fog, LLS and MLS at each airport,
+% for May-Sep and the summer mean. Right: pies showing how the cloud splits
+% between the three height classes.
 %
-% Produces one combined figure per time period (climatology, daytime,
-% nighttime, 7am): mean cloud fraction heatmap on the left, cloud height
-% class shares (pies) on the right, one row of pies per airport.
-%% ============================================================
+% Draws four versions: 24-hr climatology, daytime, nighttime and 7 am.
+% The nighttime one leaves out KVBG and KMRY (no night obs).
 
 clear; clc;
 
-%% === Settings ===
-
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -26,7 +22,8 @@ if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 csv_path  = fullfile(data_dir, 'CLC_monthly_all_products_1950_2026_04_043026.csv');
 clim_path = fullfile(data_dir, 'climatology_24hr_all_airports.csv');
 
-summer_months = 5:9;   % May–Sep
+%% Settings
+summer_months = 5:9;   % May-Sep
 month_names   = {'May', 'Jun', 'Jul', 'Aug', 'Sep'};
 n_months      = length(summer_months);
 
@@ -39,7 +36,7 @@ ca_airports_night = {'KACV','KOAK','KSFO','KNTD','KLAX','KLGB','KSAN','KNZY'};
 year_range = 1950:2024;
 nYears     = length(year_range);
 
-%% === Load climatology CSV ===
+%% Load climatology CSV
 
 fprintf('Loading climatology CSV...\n');
 C = readtable(clim_path);
@@ -47,15 +44,13 @@ C.airport = upper(strtrim(C.airport));
 month_name_list = {'Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'};
 C.month = cellfun(@(m) find(strcmpi(strtrim(m), month_name_list)), C.month);
 
-%% === Load main CSV ===
+%% Load main CSV
 
 fprintf('Loading main CSV...\n');
 T = readtable(csv_path);
 T.airport = upper(strtrim(T.airport));
 
-%% ============================================================
-% BUILD CLIMATOLOGY MONTHLY MEANS from clim CSV
-%% ============================================================
+%% Build climatology monthly means from clim CSV
 
 function [clim_400, clim_mid, clim_high, clim_sum_400, clim_sum_mid, clim_sum_high] = ...
         build_clim_means(C, ca_airports, summer_months)
@@ -88,9 +83,7 @@ function [clim_400, clim_mid, clim_high, clim_sum_400, clim_sum_mid, clim_sum_hi
     clim_sum_high = mean(clim_high, 1, 'omitnan');
 end
 
-%% ============================================================
-% BUILD MONTHLY MEANS from main CSV
-%% ============================================================
+%% Build monthly means from main CSV
 
 function [mat_400, mat_mid, mat_high] = build_monthly_means(T, cols, ...
         ca_airports, year_range, summer_months)
@@ -139,9 +132,7 @@ function [mat_400, mat_mid, mat_high] = build_monthly_means(T, cols, ...
     mat_high = m2000 - m1000;
 end
 
-%% ============================================================
-% PLOTTING FUNCTION: heatmap + pies, side by side
-%% ============================================================
+%% Plotting function: heatmap and pies side by side
 
 function draw_combined_figure(mat_400, mat_mid, mat_high, ...
         sum_400, sum_mid, sum_high, ...
@@ -177,23 +168,21 @@ function draw_combined_figure(mat_400, mat_mid, mat_high, ...
     bin_edges = 0:0.05:0.5;
     n_bins    = length(bin_edges) - 1;
 
-    % Viridis, sampled at 10 evenly spaced steps (one per bin).
-    % Perceptually uniform and colorblind-safe (deuteranopia/protanopia/
-    % tritanopia). Lightness rises monotonically (CIE L* ~15 -> 91, about
-    % +8 per bin), so dark = low fraction and light = high fraction in B&W.
+    % Viridis, 10 colors (one per bin). It's colorblind-safe and still
+    % works in black and white: dark = low fraction, light = high.
     viridis10 = [
-        0.267, 0.005, 0.329;   % 0.00–0.05
-        0.281, 0.156, 0.469;   % 0.05–0.10
-        0.245, 0.288, 0.537;   % 0.10–0.15
-        0.191, 0.407, 0.556;   % 0.15–0.20
-        0.148, 0.512, 0.557;   % 0.20–0.25
-        0.120, 0.618, 0.536;   % 0.25–0.30
-        0.208, 0.719, 0.473;   % 0.30–0.35
-        0.431, 0.808, 0.346;   % 0.35–0.40
-        0.710, 0.869, 0.169;   % 0.40–0.45
-        0.993, 0.906, 0.144;   % 0.45–0.50+
+        0.267, 0.005, 0.329;   % 0.00-0.05
+        0.281, 0.156, 0.469;   % 0.05-0.10
+        0.245, 0.288, 0.537;   % 0.10-0.15
+        0.191, 0.407, 0.556;   % 0.15-0.20
+        0.148, 0.512, 0.557;   % 0.20-0.25
+        0.120, 0.618, 0.536;   % 0.25-0.30
+        0.208, 0.719, 0.473;   % 0.30-0.35
+        0.431, 0.808, 0.346;   % 0.35-0.40
+        0.710, 0.869, 0.169;   % 0.40-0.45
+        0.993, 0.906, 0.144;   % 0.45-0.50+
     ];
-    % Bins 1–5 are dark enough for white text; 6–10 take black text
+    % Bins 1-5 are dark enough for white text; 6-10 take black text
     dark_bins = 1:5;
 
     binned_matrix = NaN(size(frac_matrix));
@@ -210,7 +199,7 @@ function draw_combined_figure(mat_400, mat_mid, mat_high, ...
         end
     end
 
-    % --- Layout in pixels: change these to resize ---
+    % Layout in pixels - change these to resize
     row_px    = 62;    % height of one airport (3 heatmap rows = 1 pie row)
     heat_w    = 440;   % heatmap width
     pie_px    = 62;    % pie column width
@@ -230,8 +219,8 @@ function draw_combined_figure(mat_400, mat_mid, mat_high, ...
     ax = axes('Position', ax_pos);
 
     set(gcf, 'Color', 'w');
-    % Missing data shows as white (marked with a dash below), which can't
-    % be confused with any viridis bin in color or in grayscale
+    % Missing data shows as white with a dash, which can't be mistaken
+    % for any of the viridis colors
     set(gca, 'Color', 'w');
 
     h_img = imagesc(1:n_cols, 1:n_rows, binned_matrix);
@@ -288,7 +277,7 @@ function draw_combined_figure(mat_400, mat_mid, mat_high, ...
     end
     plot([n_months+0.5, n_months+0.5], [0.5, n_rows+0.5], '-', 'Color', grid_color, 'LineWidth', 3.0);
 
-    % --- Cell value labels (keeps the figure exact in B&W) ---
+    % Cell value labels (keeps the figure exact in B&W)
     for i = 1:n_rows
         for j = 1:n_cols
             v = frac_matrix(i, j);
@@ -313,7 +302,7 @@ function draw_combined_figure(mat_400, mat_mid, mat_high, ...
 
     set(ax, 'FontSize', 12);
 
-    % ---------------- PIES, LABELS AND LEGEND ----------------
+    % Pies, labels and legend
     % One transparent axes over the whole figure, in pixel units
     ov = axes('Position', [0 0 1 1], 'Color', 'none', 'Visible', 'off', ...
               'XLim', [0 fig_w], 'YLim', [0 fig_h]);
@@ -391,42 +380,38 @@ function draw_combined_figure(mat_400, mat_mid, mat_high, ...
         'VerticalAlignment', 'middle');
     hold(ov, 'off');
 
-    % To save a clean, high-resolution copy instead of a screenshot:
+    % Uncomment to save a high-res copy:
     % exportgraphics(fig, fullfile(out_dir, [strrep(plot_title, ' ', '_') '.png']), 'Resolution', 300);
 end
 
-%% ============================================================
-% COMPUTE ALL MEANS
-%% ============================================================
+%% Compute all means
 
-% --- Climatology (all 10 airports) ---
+% Climatology (all 10 airports)
 [clim_400_all, clim_mid_all, clim_high_all, ...
  clim_sum_400_all, clim_sum_mid_all, clim_sum_high_all] = ...
     build_clim_means(C, ca_airports_all, summer_months);
 
-% --- Climatology (8 night airports) ---
+% Climatology (8 night airports)
 [clim_400_night, clim_mid_night, clim_high_night, ...
  clim_sum_400_night, clim_sum_mid_night, clim_sum_high_night] = ...
     build_clim_means(C, ca_airports_night, summer_months);
 
-% --- Daytime (all 10) ---
+% Daytime (all 10)
 fprintf('Building daytime monthly means...\n');
 [day_400, day_mid, day_high] = build_monthly_means(T, ...
     {'day_400','day_1000','day_2000'}, ca_airports_all, year_range, summer_months);
 
-% --- Nighttime (8, no KVBG/KMRY) ---
+% Nighttime (8, no KVBG/KMRY)
 fprintf('Building nighttime monthly means...\n');
 [night_400, night_mid, night_high] = build_monthly_means(T, ...
     {'night_400','night_1000','night_2000'}, ca_airports_night, year_range, summer_months);
 
-% --- 7am (all 10 airports) ---
+% 7am (all 10 airports)
 fprintf('Building 7am monthly means...\n');
 [am7_400, am7_mid, am7_high] = build_monthly_means(T, ...
     {'x7PST_400','x7PST_1000','x7PST_2000'}, ca_airports_all, year_range, summer_months);
 
-%% ============================================================
-% COMBINED FIGURES
-%% ============================================================
+%% Combined figures
 
 % Climatology
 draw_combined_figure( ...

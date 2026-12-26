@@ -11,9 +11,11 @@
 % Needs the Mapping Toolbox (readgeoraster).
 clear; clc;
 
-%% ── Repository paths (relative; works on any computer) ──────────────────
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -24,7 +26,7 @@ cache_file    = fullfile(data_dir, 'california_yearly_composites_daytime.mat');
 landscan_file = fullfile(ext_dir, 'landscan-usa-2021-day', 'landscan-usa-2021-conus-day.tif');
 out_png       = fullfile(out_dir, 'FigS12_threshold_sensitivity.png');
 
-%% ========== SETTINGS ==========
+%% Settings
 thresholds        = 0.05:0.025:0.60;   % cloud-frequency thresholds (fraction)
 default_threshold = 0.25;              % threshold used in the paper
 
@@ -47,7 +49,7 @@ regs(2).apply_lon_mask = true;
 regs(2).lon_mask_val   = -116.5;
 regs(2).excl_fn        = @(LAT_P, LON_P) (LAT_P > 34.5) & (LON_P > -116.3);
 
-%% ========== LOAD DATA ==========
+%% Load data
 fprintf('Loading %s...\n', cache_file);
 load(cache_file, 'yearly_monthly_composite', 'lon_subset_trend', 'lat_subset_trend');
 [LON_CLC, LAT_CLC] = meshgrid(lon_subset_trend, lat_subset_trend);
@@ -58,7 +60,7 @@ fprintf('Loading LandScan...\n');
 pop_lats_full = linspace(pop_R.LatitudeLimits(2),  pop_R.LatitudeLimits(1),  pop_rows);
 pop_lons_full = linspace(pop_R.LongitudeLimits(1), pop_R.LongitudeLimits(2), pop_cols);
 
-%% ========== POPULATION VS. THRESHOLD ==========
+%% Population vs. threshold
 % pop{r}(m, k) = people (millions) in region r, month m, above thresholds(k)
 pop       = cell(1, 2);
 total_pop = zeros(1, 2);
@@ -103,7 +105,7 @@ for r = 1:2
 end
 clear pop_raw
 
-%% ========== FIGURE ==========
+%% Figure
 fig = figure('Position', [60, 80, 1500, 700], 'Color', 'w');
 tl  = tiledlayout(fig, 1, 2, 'TileSpacing', 'loose', 'Padding', 'compact');
 title(tl, 'Threshold Sensitivity: Population within Low-Cloud Contour (1996–2025 Mean)', ...

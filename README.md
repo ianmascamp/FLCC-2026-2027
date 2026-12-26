@@ -53,17 +53,17 @@ The ICOADS SST, U.S. county boundaries, GSHHG coastline, and LandScan USA 2021 d
 | 4 | `Sat_Analysis_paper.m` | `california_figure4_merged.png` |
 | S1 | `EOF_SST.m` | *(on screen)* |
 | S2–S10 | `Airport_Timeseries.m` | *(on screen; 9 figures)* |
-| S12 | `SI_threshold_sensitivity.m` | `FigS12_threshold_sensitivity.png` |
+| S12 | `SI_sensitivitytest_Sat.m` | `FigS12_threshold_sensitivity.png` |
 | S13 | `sat_trends_allCal.m` | `california_cloud_trend_maps_daytime.png` |
 | S14 | `socal_inversion_corr.m` (run order below) | `socal_inversion_vs_cloud_area_scatter.png` |
-| S15 | `socal_may_inversion_metrics.m` | `FigS15_zbase_distributions.png` |
+| S15 | `socal_inversion_metrics.m` | `FigS15_zbase_distributions.png` |
 | S17 | `SI_Allcal_Sat_monthly.m` | `california_monthly_contours.png` |
 
 ### Run order
 
 Most scripts run independently. The inversion analysis (Figure S14) needs two intermediate files, so run these three in order:
 
-1. `socal_may_inversion_metrics.m`, which writes `output/socal_may_inversion_metrics.mat` (and draws Figure S15)
+1. `socal_inversion_metrics.m`, which writes `output/socal_may_inversion_metrics.mat` (and draws Figure S15)
 2. `Sat_Analysis_paper.m`, which writes `output/socal_may_cloud_area.mat`
 3. `socal_inversion_corr.m`
 

@@ -1,27 +1,28 @@
-%% STANDALONE: Annual May inversion-base height metrics (nighttime, MIRAMAR/SoCal)
-%% For each May of 1996-2025, computes from the nighttime (12 UTC / ~04:00 PST)
-%% MIRAMAR soundings:
-%%   - mean ZBASE_masl
-%%   - median ZBASE_masl
-%%   - fraction of soundings with ZBASE_masl > 800 m
-%% Uses the same read/clean conventions as the ZBASE-vs-cloud script:
-%% 140 m sentinel -> NaN, 4000 m QC cap, nighttime = Hour==12.
-%% Outputs: output/socal_may_inversion_metrics.mat (read by socal_inversion_corr.m)
-%%          output/FigS15_zbase_distributions.png (Figure S15)
+% May inversion-base heights at Miramar (San Diego), 1996-2025.
+% Only uses the 12 UTC (~4 am PST) soundings. For each May it works out the
+% mean and median inversion-base height (ZBASE) and the percent of soundings
+% with a base above 800 m.
+%
+% Cleaning: bases below 140 m are set to NaN (those are surface-based
+% inversions - the station is at ~134 m) and anything above 4000 m is dropped.
+%
+% Saves output/socal_may_inversion_metrics.mat for socal_inversion_corr.m,
+% and makes Figure S15 (ZBASE histograms for each decade).
+
 clear; clc;
 
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 out_dir   = fullfile(repo_root, 'output');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
-%% ========== CONFIGURATION ==========
-inv_filepath = fullfile(data_dir, 'miramar_inversion.csv');   % was merged_MIRAMAR_hybrid.csv
+%% Settings
+inv_filepath = fullfile(data_dir, 'miramar_inversion.csv');   % same data as the old merged_MIRAMAR_hybrid.csv
 out_file     = fullfile(out_dir, 'socal_may_inversion_metrics.mat');
 year_start = 1996;
 year_end   = 2025;
@@ -29,7 +30,7 @@ years      = year_start:year_end;
 n_years    = numel(years);
 high_base_threshold_m = 800;
 
-%% ========== STEP 1: READ + CLEAN NIGHTTIME INVERSION DATA ==========
+%% Step 1: read + clean nighttime inversion data
 fprintf('=== Reading Nighttime Inversion Data (MIRAMAR) ===\n');
 T = readtable(inv_filepath);
 T.Date = T.timeUTC;
@@ -50,7 +51,7 @@ fprintf('Rows after May filter: %d\n', height(T));
 n_before_year = height(T);
 T = T(T.Year >= year_start & T.Year <= year_end, :);
 fprintf('Applied year filter (%d-%d): %d -> %d rows\n', year_start, year_end, n_before_year, height(T));
-% Sentinel cleanup: values under 140 -> NaN
+% Bases under 140 m are surface-based inversions (station is ~134 m), so NaN them
 n_low = sum(T.ZBASE_masl < 140);
 T.ZBASE_masl(T.ZBASE_masl < 140) = NaN;
 fprintf('Replaced %d values below 140 m with NaN\n', n_low);
@@ -59,7 +60,7 @@ valid = (T.ZBASE_masl <= 4000) | isnan(T.ZBASE_masl);
 T = T(valid, :);
 fprintf('Rows after 4000 m cap: %d\n', height(T));
 
-%% ========== STEP 2: ANNUAL MAY METRICS ==========
+%% Step 2: annual May metrics
 may_mean_zbase   = nan(1, n_years);
 may_median_zbase = nan(1, n_years);
 may_frac_high    = nan(1, n_years);   % percent, 0-100
@@ -87,14 +88,14 @@ if n_missing_years > 0
     fprintf('\nWARNING: %d year(s) have zero valid May nighttime soundings (NaN in output).\n', n_missing_years);
 end
 
-%% ========== SAVE FOR CORRELATION WITH CLOUD-CONTOUR AREA ==========
+%% Save for correlation with cloud-contour area
 save(out_file, 'years', 'may_mean_zbase', 'may_median_zbase', ...
     'may_frac_high', 'may_n_soundings', 'may_n_valid', 'high_base_threshold_m');
 fprintf('\nSaved %s\n', out_file);
 
-%% ========== FIGURE S15: DECADAL DISTRIBUTIONS OF MAY ZBASE ==========
-% Histograms of every valid May 12 UTC sounding in each decade, with the
-% decade's median (dashed black) and mean (solid red).
+%% Figure S15: decadal distributions of May ZBASE
+% One histogram per decade of every valid May 12 UTC sounding, with the
+% median (dashed black) and mean (solid red) marked.
 decade_ranges = [1996 2005; 2006 2015; 2016 2025];
 decade_labels = {'1996–2005', '2006–2015', '2016–2025'};
 decade_colors = {[0.36 0.55 0.83], [0.36 0.69 0.43], [0.84 0.47 0.29]};

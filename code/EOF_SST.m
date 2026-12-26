@@ -1,47 +1,45 @@
-%% ========================================================================
-%  SST-Cloudiness CCA Analysis  — Streamlined
-%  ========================================================================
+% Figure S1: canonical correlation analysis (CCA) between summer North
+% Pacific SST and West Coast summer low cloudiness.
 %
-%  OUTPUT FIGURES (always exactly 3):
-%    1. CCA Mode 1 standardized time series  (CC1-SST, CC1-Cloud, PDO)
-%    2. Correlation map: CC1-SST vs Summer SST  (red = positive, blue = negative)
-%    3. Airport bar chart: correlations with CC1-Cloud
+% Makes three figures:
+%   1. CCA mode 1 time series (SST side, cloud side, and the PDO)
+%   2. map of how CC1 (SST side) correlates with summer SST
+%   3. each airport's correlation with CC1 (cloud side)
 %
-%  TOGGLES  (only things you need to change):
-%    config.year_end            — 2012  or  2024
-%    config.use_california_only — true (10 CA airports)  or  false (all airports)
-%    config.height_class        — 1000  or  2000  (m)
+% The settings you'd normally change are the first three in config:
+%   year_end            - 2012 or 2024
+%   use_california_only - true for the 10 CA airports, false for all of them
+%   height_class        - 1000 or 2000 m
 %
-%% ========================================================================
+% At the end it also prints a quick comparison of the ICOADS SST with
+% Rachel's SST file.
 
 clear; close all; clc;
 
-%% ── CONFIGURATION ────────────────────────────────────────────────────────
+%% Settings
 
-% *** MAIN TOGGLES ***
+% Main settings
 config.year_end            = 2024;    % 2012 or 2024
 config.use_california_only = false;   % true = CA only, false = all airports
 config.height_class        = 1000;    % 1000 or 2000 (metres)
 
-% Fixed settings
+% Things that normally stay the same
 config.year_start    = 1950;
-config.summer_months = 5:9;          % May–September
+config.summer_months = 5:9;          % May-September
 config.nan_threshold = 0.2;
 config.n_sst_pcs     = 4;            % SST PCs fed into CCA
 config.n_cca_modes   = 2;
-config.invert_cc  = [true, true];   % flip sign per mode: [CC1, CC2]  — set true/false independently
-config.n_cloud_pcs_max = 3;          % cloud PCA truncation (cumvar ≥ 80%, capped here)
+config.invert_cc  = [true, true];   % flip the sign of each mode [CC1, CC2] so it reads the right way round
+config.n_cloud_pcs_max = 3;          % cloud PCA truncation (cumvar >= 80%, capped here)
 
 config.ca_airports = {'KACV','KOAK','KSFO','KMRY','KVBG','KNTD', ...
                       'KLAX','KLGB','KSAN','KNZY'};
 
-%% ── FILE PATHS ───────────────────────────────────────────────────────────
-
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -65,7 +63,7 @@ switch config.height_class
         error('config.height_class must be 1000 or 2000 (got %d)', config.height_class);
 end
 
-%% ── PRINT CONFIG ─────────────────────────────────────────────────────────
+%% Print config
 
 fprintf('=== CONFIGURATION ===\n');
 fprintf('  Period       : %d-%d\n', config.year_start, config.year_end);
@@ -77,9 +75,7 @@ else
 end
 fprintf('=====================\n\n');
 
-%% ========================================================================
-%  1. LOAD & PROCESS SST (NOAA grid → Rachel mask)
-%% ========================================================================
+%% 1. Load SST and make summer anomalies
 
 fprintf('Loading SST data ...\n');
 
@@ -104,7 +100,7 @@ sst_clim = ncread(paths.sst_clim, 'sst', [1,1,1], [nx,ny,12]);
 sst(sst < -1e10)      = NaN;
 sst_clim(sst_clim < -1e10) = NaN;
 
-% --- Sanity check on missing values ---
+% Sanity check on missing values
 fprintf('  SST range : %.2f to %.2f\n', min(sst(:)), max(sst(:)));
 fprintf('  Clim range: %.2f to %.2f\n', min(sst_clim(:)), max(sst_clim(:)));
 fprintf('  SST NaN fraction: %.1f%%\n', 100*mean(isnan(sst(:))));
@@ -134,7 +130,7 @@ for i = 1:nyears
     sst_summer(:,:,i) = mean(sst_anom_summer(:,:,yr_summer==unique_years(i)), 3, 'omitnan');
 end
 
-%% ── Apply Rachel SST mask ────────────────────────────────────────────────
+%% Apply Rachel SST mask
 
 fprintf('Applying Rachel SST mask ...\n');
 
@@ -182,9 +178,7 @@ end
 X_sst = data_filled(:, valid_idx);
 fprintf('  Valid SST gridcells: %d\n', sum(valid_idx));
 
-%% ========================================================================
-%  2. SST PCA
-%% ========================================================================
+%% 2. SST PCA
 
 fprintf('Running SST PCA ...\n');
 
@@ -194,16 +188,12 @@ fprintf('Running SST PCA ...\n');
 coeff_sst(:,1) = -coeff_sst(:,1);
 score_sst(:,1) = -score_sst(:,1);
 
-%% ========================================================================
-%  3. LOAD PDO
-%% ========================================================================
+%% 3. Load PDO
 
 load(paths.pdo);   % loads pdoSummerMeans
 pdo_years = (config.year_start : config.year_end)';
 
-%% ========================================================================
-%  4. LOAD CLOUD DATA
-%% ========================================================================
+%% 4. Load cloud data
 
 fprintf('Loading cloud data ...\n');
 
@@ -237,9 +227,7 @@ end
 cloud_table = cloud_table_full(:, ap_idx);
 fprintf('  Using %d airports\n', numel(ap_idx));
 
-%% ========================================================================
-%  5. CCA
-%% ========================================================================
+%% 5. CCA
 
 fprintf('Running CCA (%d–%d) ...\n', config.year_start, config.year_end);
 
@@ -257,7 +245,7 @@ yrs_clean = common_yrs(~nan_rows);
 fprintf('  Sample size: %d years, %d airports, %d SST PCs\n', ...
         numel(yrs_clean), size(Y_clean,2), config.n_sst_pcs);
 
-% Reduce cloud side with PCA (cumvar ≥ 80%, capped at n_cloud_pcs_max)
+% Reduce cloud side with PCA (cumvar >= 80%, capped at n_cloud_pcs_max)
 [coeffY, scoreY, ~, ~, explainedY] = pca(Y_clean);
 cumvarY  = cumsum(explainedY);
 nY       = min(find(cumvarY >= 80, 1), config.n_cloud_pcs_max);
@@ -292,9 +280,7 @@ end
 % PDO matched to clean years
 pdo_matched = pdoSummerMeans(ismember(pdo_years, yrs_clean));
 
-%% ========================================================================
-%  6. BUILD PLOTTING HELPERS
-%% ========================================================================
+%% 6. Build plotting helpers
 
 % Coastlines (MATLAB built-in)
 load coastlines
@@ -348,9 +334,7 @@ end
 period_label = sprintf('%d-%d', config.year_start, config.year_end);
 height_label = sprintf('%dm', config.height_class);
 
-%% ========================================================================
-%  FIGURE 1 — CCA Mode 1 Time Series
-%% ========================================================================
+%% Figure 1: CCA mode 1 time series
 
 col_sst   = [0.10 0.43 0.76];
 col_cloud = [0.55 0.55 0.55];
@@ -402,9 +386,7 @@ for mode = 1   % CC1 only
     fprintf('  PDO vs CC%d Cloud:      r = %.3f, p = %.4f\n', mode, rq, pq);
 end
 
-%% ========================================================================
-%  FIGURE 2 — CCA Correlation Map (CC1 vs Summer SST)
-%% ========================================================================
+%% Figure 2: map of CC1 (SST side) vs summer SST
 
 % Build index into data_filled for the clean years
 sst_yr_mask = ismember(unique_years, yrs_clean);
@@ -463,9 +445,7 @@ for mode = 1   % CC1 only
     hold off;
 end
 
-%% ========================================================================
-%  FIGURE 3 — Airport Bar Chart
-%% ========================================================================
+%% Figure 3: each airport's correlation with CC1 (cloud side)
 
 n_ap = numel(ap_idx);
 
@@ -520,7 +500,6 @@ for mode = 1   % CC1 only
     hold off;
 end
 
-%% ========================================================================
 
 fprintf('\n=== DONE ===\n');
 fprintf('Period       : %s\n', period_label);
@@ -528,10 +507,10 @@ fprintf('Height class : %s\n', height_label);
 fprintf('Airports     : %s (%d)\n', ap_label, n_ap);
 fprintf('Figures generated: 3\n');
 
-%% ── COMPARE NOAA ICOADS vs RACHEL SST ───────────────────────────────────
+%% Check: how close is the ICOADS SST to Rachel's SST file?
 fprintf('\n=== NOAA vs Rachel SST comparison ===\n');
 
-% --- Rachel metadata ---
+% Rachel metadata
 r_lon  = ncread(paths.rachel_sst, 'lon');
 r_lat  = ncread(paths.rachel_sst, 'lat');
 r_sst  = ncread(paths.rachel_sst, 'SST_anom');
@@ -544,7 +523,7 @@ fprintf('  Rachel range: %.2f to %.2f, NaN %.1f%%\n', ...
         min(r_sst(:)), max(r_sst(:)), 100*mean(isnan(r_sst(:))));
 try, fprintf('  Rachel title: %s\n', ncreadatt(paths.rachel_sst,'/','title')); end
 
-% --- Rachel time -> years/months ---
+% Rachel time -> years/months
 tok    = regexp(r_units, 'since\s+(\d{4}-\d{1,2}-\d{1,2})', 'tokens', 'once');
 r_base = datetime(tok{1}, 'InputFormat', 'yyyy-M-d');
 if contains(r_units, 'days'),       r_dt = r_base + days(r_time);
@@ -554,7 +533,7 @@ else, error('Unrecognized Rachel time units: %s', r_units);
 end
 fprintf('  Rachel span : %s to %s\n', datestr(min(r_dt)), datestr(max(r_dt)));
 
-% --- Rachel summer means (May-Sep) ---
+% Rachel summer means (May-Sep)
 r_mo = month(r_dt);  r_yr = year(r_dt);
 if numel(unique(r_mo)) == 1
     warning('Rachel file looks annual, not monthly; using as-is.');
@@ -568,7 +547,7 @@ else
     end
 end
 
-% --- Match grids and years ---
+% Match grids and years
 [okx, ix_n] = ismembertol(r_lon, lon, 1e-3);
 [oky, iy_n] = ismembertol(r_lat, lat, 1e-3);
 fprintf('  Grid overlap: %d/%d lon, %d/%d lat matched\n', ...
@@ -576,7 +555,7 @@ fprintf('  Grid overlap: %d/%d lon, %d/%d lat matched\n', ...
 [yrs_c, iy_N, iy_R] = intersect(unique_years, r_years);
 fprintf('  Common years: %d-%d (%d)\n', min(yrs_c), max(yrs_c), numel(yrs_c));
 
-% --- Per-gridcell comparison ---
+% Per-gridcell comparison
 rx = find(okx);  ry = find(oky);
 r_map = NaN(numel(rx), numel(ry));  bias_map = r_map;
 allN = [];  allR = [];

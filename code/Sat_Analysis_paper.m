@@ -1,16 +1,18 @@
-%% STANDALONE: Merged Figure 4 for GRL submission
-%% (a) Northern California, July  — 1996-2025 climatological 25% contour, pop. annotation
-%% (b) Southern California, May   — 1996-2025 climatological 25% contour, pop. annotation
-%% (c) Southern California, May   — 25% contours for 3 decades (1996-2005/2006-2015/2016-2025)
-%% (d) Southern California, May   — land area (km^2) within 25% contour, 1996-2025 annual series
+% Figure 4: GOES daytime low clouds and population, 1996-2025.
+% (a) Northern California: 1996-2025 average 25% contour for each month
+% (b) Southern California: same
+% (c) Southern California, May: 25% contour for each decade
+% (d) Southern California, May: land area inside the 25% contour each year
+%
+% Also saves output/socal_may_cloud_area.mat, which socal_inversion_corr.m needs.
+
 clear; clc;
 
-%% ========== CONFIGURATION ==========
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -45,7 +47,7 @@ OI_purple = [0.800 0.475 0.655];
 summer_month_names  = {'May', 'Jun', 'Jul', 'Aug', 'Sep'};
 summer_month_colors = {OI_vermil, OI_orange, OI_blue, OI_green, OI_purple};
 
-%% ========== LOAD CACHE ==========
+%% Load cache
 fprintf('Loading cached daytime composites from %s...\n', cache_file);
 load(cache_file);
 fprintf('Loaded.\n');
@@ -54,11 +56,11 @@ if ~exist('LON_TREND', 'var')
 end
 [LON_CLC, LAT_CLC] = meshgrid(lon_subset_trend, lat_subset_trend);
 
-%% ========== LOAD SHAPEFILES ==========
+%% Load shapefiles
 fprintf('Loading county shapefile...\n');
 counties_cb = shaperead(county_shapefile);
 
-%% ========== LOAD LANDSCAN ==========
+%% Load LandScan
 fprintf('Loading LandScan population data...\n');
 [pop_data_full, pop_R] = readgeoraster(landscan_file);
 pop_data_full = double(pop_data_full);
@@ -69,7 +71,7 @@ pop_lats_full = linspace(pop_R.LatitudeLimits(2),  pop_R.LatitudeLimits(1),  pop
 pop_lons_full = linspace(pop_R.LongitudeLimits(1), pop_R.LongitudeLimits(2), pop_cols);
 fprintf('LandScan loaded.\n');
 
-%% ========== POPULATION COLORMAP ==========
+%% Population colormap
 pop_cmap_anchors = [0.98 0.98 0.96; 0.99 0.85 0.60; ...
                     0.98 0.55 0.20; 0.80 0.15 0.05; 0.45 0.02 0.02];
 pop_cmap = zeros(256,3);
@@ -77,7 +79,7 @@ for c = 1:3
     pop_cmap(:,c) = interp1(linspace(0,1,5), pop_cmap_anchors(:,c), linspace(0,1,256));
 end
 
-%% ========== REGION DEFINITIONS ==========
+%% Region definitions
 regA.tag            = 'Northern California';
 regA.lon_lim        = [-124.5, -120.5];
 regA.lat_lim        = [36, 39];
@@ -101,14 +103,12 @@ regB.is_socal       = true;
 regB.annot_corner   = 'upper_right';
 regB.excl_fn        = @(LAT_P, LON_P) (LAT_P > 34.5) & (LON_P > -116.3);
 
-%% =========================================================================
-%%  FIGURE 4
-%% =========================================================================
+%% Figure 4
 fig = figure('Position', [80, 80, 1400, 1050]);
 panel_pos = { [0.055 0.555 0.40 0.40], [0.555 0.555 0.40 0.40], ...
               [0.055 0.070 0.40 0.40], [0.555 0.070 0.40 0.40] };
 
-%% ---------- Panel (a): Northern California, all summer months, climatology ----------
+%% Panel (a): Northern California, all summer months, climatology
 reg = regA;
 fprintf('\n--- Panel (a): %s, all summer months climatology ---\n', reg.tag);
 mon_fields_a = cell(1,5);
@@ -134,7 +134,7 @@ draw_climatology_panel(ax_a, reg, mon_fields_a, summer_month_names, summer_month
     LON_Pa, LAT_Pa, pop_sub_a, pop_cmap, LON_TREND, LAT_TREND, counties_cb, ...
     coast_shapefile, contour_threshold, pop_vals_a, 'a');
 
-%% ---------- Panel (b): Southern California, all summer months, climatology ----------
+%% Panel (b): Southern California, all summer months, climatology
 reg = regB;
 fprintf('\n--- Panel (b): %s, all summer months climatology ---\n', reg.tag);
 mon_fields_b = cell(1,5);
@@ -160,7 +160,7 @@ draw_climatology_panel(ax_b, reg, mon_fields_b, summer_month_names, summer_month
     LON_Pb, LAT_Pb, pop_sub_b, pop_cmap, LON_TREND, LAT_TREND, counties_cb, ...
     coast_shapefile, contour_threshold, pop_vals_b, 'b');
 
-%% ---------- Panel (c): Southern California, May, decadal contours ----------
+%% Panel (c): Southern California, May, decadal contours
 fprintf('\n--- Panel (c): %s, %s decadal contours ---\n', reg.tag, summer_month_names{reg.month_idx});
 d1 = mean(yearly_monthly_composite(:,:,reg.month_idx,decade1_idx), 4, 'omitnan');
 d2 = mean(yearly_monthly_composite(:,:,reg.month_idx,decade2_idx), 4, 'omitnan');
@@ -190,7 +190,7 @@ draw_decadal_panel(ax_c, reg, dec_fields, decade_labels, decade_colors, ...
     pop_sub_b, LON_Pb, LAT_Pb, pop_cmap, LON_TREND, LAT_TREND, counties_cb, ...
     coast_shapefile, contour_threshold, 'c');
 
-%% ---------- Panel (d): Southern California, May, land-area trend ----------
+%% Panel (d): Southern California, May, land-area trend
 fprintf('\n--- Panel (d): %s, %s land-area trend ---\n', reg.tag, summer_month_names{reg.month_idx});
 [trend_land_mask, pixel_area_km2] = build_trend_land_mask(reg, lon_subset_trend, ...
     lat_subset_trend, pop_data_full, pop_lats_full, pop_lons_full);
@@ -240,14 +240,12 @@ fprintf('\nSaved california_figure4_merged.png\n');
 fprintf('Done.\n');
 
 
-%% =========================================================================
-%% HELPER FUNCTIONS
-%% =========================================================================
+%% Helper functions
 
 function [pop_val, total_pop, land_mask, pop_sub, LON_P, LAT_P] = ...
     compute_population_in_contour(Z, reg, LON_CLC, LAT_CLC, pop_data_full, ...
         pop_lats_full, pop_lons_full, contour_threshold)
-    % Same population-in-contour logic used throughout the original scripts.
+    % People (millions) inside the contour, plus the region's total population.
     lat_idx = find(pop_lats_full >= reg.lat_lim(1) & pop_lats_full <= reg.lat_lim(2));
     lon_idx = find(pop_lons_full >= reg.lon_lim(1) & pop_lons_full <= reg.lon_lim(2));
     pop_sub = pop_data_full(lat_idx, lon_idx);
@@ -303,8 +301,8 @@ function draw_climatology_panel(ax, reg, mon_fields, month_names, month_colors, 
     xlabel(ax, 'Longitude', 'FontSize', 10); ylabel(ax, 'Latitude', 'FontSize', 10);
     set(ax, 'FontSize', 9);
 
-    % Month legend: identical placement in (a) and (b) -- bottom-left of the map,
-    % lifted just above the (a)/(b) panel label so it never covers the letter.
+    % Month legend goes bottom left in both (a) and (b), nudged up so it
+    % doesn't cover the panel letter.
     lg = legend(ax, ch_leg, month_names, 'Location', 'southwest', 'FontSize', 8.5);
     drawnow;
     lg.Position(2) = lg.Position(2) + 0.045;   % figure-normalized lift
@@ -379,7 +377,7 @@ end
 
 
 function add_panel_label(ax, letter)
-    % Bottom-left corner INSIDE the axes, in normalized units, written as (a), (b), ...
+    % Panel letter, e.g. (a), in the bottom-left corner inside the axes
     text(ax, 0.02, 0.025, sprintf('(%s)', letter), 'Units', 'normalized', ...
         'FontSize', 14, 'FontWeight', 'bold', 'Color', [0 0 0], ...
         'BackgroundColor', [1 1 1 0.8], 'Margin', 2, ...
@@ -411,12 +409,10 @@ end
 
 function [trend_land_mask, pixel_area_km2] = build_trend_land_mask(reg, ...
         lon_subset_trend, lat_subset_trend, pop_data_full, pop_lats_full, pop_lons_full)
-    % Resample the LandScan land/sea mask (already used for the population
-    % calculations) onto the coarser GOES trend grid: a trend-grid cell is
-    % flagged as land if >=50% of the underlying LandScan pixels beneath it
-    % are land. Then compute each trend-grid cell's true area in km^2 from
-    % the *actual* grid spacing (checked below via fprintf), not an assumed
-    % 4x4 km pixel — longitude spacing is scaled by cosd(latitude) per row.
+    % Land mask and cell areas on the GOES grid, for panel (d).
+    % A GOES cell counts as land if at least half of the LandScan pixels under
+    % it are land. Cell areas come from the actual grid spacing (printed below
+    % as a check), with the longitude spacing shrunk by cos(latitude).
 
     lat_idx = find(pop_lats_full >= reg.lat_lim(1)-1 & pop_lats_full <= reg.lat_lim(2)+1);
     lon_idx = find(pop_lons_full >= reg.lon_lim(1)-1 & pop_lons_full <= reg.lon_lim(2)+1);
@@ -436,7 +432,7 @@ function [trend_land_mask, pixel_area_km2] = build_trend_land_mask(reg, ...
         trend_land_mask(lon_subset_trend > reg.lon_mask_val, :) = false;
     end
 
-    % ---- Pixel area (km^2), varying with latitude ----
+    % Pixel area in km^2 (changes with latitude)
     dlon_deg = abs(mean(diff(lon_subset_trend)));
     dlat_deg = abs(mean(diff(lat_subset_trend)));
     km_per_deg_lat = 111.32;

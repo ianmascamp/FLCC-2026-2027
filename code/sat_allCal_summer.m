@@ -1,20 +1,19 @@
-%% STANDALONE: All-California GOES daytime low-cloud contours
-%% (a) 1996-2025 climatological contour (contour_threshold) for each summer month, May-Sep
-%% (b) Decadal contours (1996-2005, 2006-2015, 2016-2025) for decadal_month
-%%
-%% Optional coastal mask: cloud cells farther than coast_mask_km from the
-%% Pacific coastline are set to NaN before contouring.
-%%
-%% Needs the Mapping Toolbox (shaperead, maptrimp, polysplit).
-%% Not yet run in MATLAB.
+% GOES daytime low-cloud contours for all of California.
+% (a) the 1996-2025 average 25% contour for each month, May-Sep
+% (b) the 25% contour for each decade, for one month (set decadal_month)
+%
+% Optionally masks out cloud cells more than coast_mask_km from the coast
+% before contouring.
+%
+% Needs the Mapping Toolbox (shaperead, maptrimp, polysplit).
+
 clear; clc;
 
-%% ========== CONFIGURATION ==========
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 ext_dir   = fullfile(repo_root, 'external');
@@ -47,7 +46,7 @@ year_end   = 2025;
 out_png   = fullfile(out_dir, 'california_all_contours.png');
 save_png  = true;
 
-%% ========== FIXED SETTINGS ==========
+%% Fixed settings
 years = year_start:year_end;
 summer_month_names = {'May', 'Jun', 'Jul', 'Aug', 'Sep'};
 decade_ranges   = [1996 2005; 2006 2015; 2016 2025];
@@ -63,7 +62,7 @@ month_colors  = {OI_blue, OI_sky, OI_green, OI_orange, OI_vermil};
 decade_colors = {OI_blue, OI_vermil, OI_green};
 land_color    = [0.94 0.94 0.92];
 
-%% ========== LOAD GOES CACHE ==========
+%% Load GOES cache
 fprintf('Loading %s...\n', cache_file);
 load(cache_file, 'yearly_monthly_composite', 'lon_subset_trend', 'lat_subset_trend');
 lon_vec = lon_subset_trend(:);
@@ -85,13 +84,13 @@ end
 
 [LON_TREND, LAT_TREND] = meshgrid(lon_vec, lat_vec);
 
-%% ========== LOAD SHAPEFILES ==========
+%% Load shapefiles
 fprintf('Loading shapefiles...\n');
 counties_cb = shaperead(county_shapefile);
 coast_S = shaperead(coast_shapefile, 'BoundingBox', ...
     [lon_lim(1)-2, lat_lim(1)-2; lon_lim(2)+2, lat_lim(2)+2]);
 
-%% ========== COASTAL MASK ==========
+%% Coastal mask
 if use_coast_mask
     [keep, dist_km, is_land] = build_coast_mask(lon_vec, lat_vec, coast_S, ...
         lat_lim, coast_mask_km, coast_mask_side, pacific_max_lon);
@@ -100,7 +99,7 @@ else
     dist_km = [];  is_land = [];
 end
 
-%% ========== FIELDS ==========
+%% Fields
 % (a) climatology for each month
 clim_m = mean(yearly_monthly_composite, 4, 'omitnan');     % nlon x nlat x 5
 for m = 1:5
@@ -115,11 +114,11 @@ for d = 1:3
     dec_fields{d}(~keep) = NaN;
 end
 
-%% ========== FIGURE ==========
+%% Figure
 fig = figure('Position', [80, 80, 1150, 820], 'Color', 'w');
 tl  = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-% ---------- (a) monthly climatological contours ----------
+% (a) monthly climatological contours
 ax_a = nexttile(tl, 1);
 draw_land(ax_a, coast_S, lon_lim, lat_lim, land_color);
 draw_outlines(ax_a, coast_S, counties_cb, lon_lim, lat_lim);
@@ -135,7 +134,7 @@ h_a = add_mask_line(ax_a, h_a, use_coast_mask && show_mask_line, LON_TREND, LAT_
 finish_map(ax_a, lon_lim, lat_lim, 'a');
 legend(ax_a, h_a, 'Location', 'southwest', 'FontSize', 9);
 
-% ---------- (b) decadal contours ----------
+% (b) decadal contours
 ax_b = nexttile(tl, 2);
 draw_land(ax_b, coast_S, lon_lim, lat_lim, land_color);
 draw_outlines(ax_b, coast_S, counties_cb, lon_lim, lat_lim);
@@ -161,9 +160,7 @@ end
 fprintf('Done.\n');
 
 
-%% =========================================================================
-%% HELPER FUNCTIONS
-%% =========================================================================
+%% Helper functions
 
 function Z = month_field(Y, yidx, month_name, summer_month_names)
     % Mean over the chosen years for one month, or over May-Sep.

@@ -16,17 +16,17 @@
 
 clear; clc;
 
-%% ── Repository paths (relative; works on any computer) ──────────────────
-% Scripts live in code/; data in data/; downloaded third-party files in
-% external/; everything this script writes goes to output/.
+%% Paths
+% Everything is relative to the repo folder, so nothing needs editing.
+% Inputs come from data/ and external/; anything this script makes goes in output/.
 this_dir  = fileparts(mfilename('fullpath'));
-if isempty(this_dir), this_dir = pwd; end   % e.g. when running a section
+if isempty(this_dir), this_dir = pwd; end   % empty if you run one section at a time
 repo_root = fileparts(this_dir);
 data_dir  = fullfile(repo_root, 'data');
 out_dir   = fullfile(repo_root, 'output');
 if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
-%% ========== SETTINGS ==========
+%% Settings
 
 csv_path = fullfile(data_dir, 'CLC_monthly_all_products_1950_2026_04_043026.csv');
 
@@ -76,13 +76,13 @@ lay.xl76 = lay.x76 + lay.w76 + 0.040;
 lay.wl76 = 0.120;
 sep_col  = 5.5;    % dashed line before the Summer column
 
-%% ========== LOAD CSV ==========
+%% Load CSV
 
 fprintf('Loading CSV...\n');
 T = readtable(csv_path);
 T.airport = upper(strtrim(T.airport));
 
-%% ========== ONE FIGURE PER TIME PERIOD ==========
+%% One figure per time period
 
 for p = 1:numel(periods)
     fprintf('\n=== %s ===\n', periods(p).label);
@@ -101,7 +101,7 @@ for p = 1:numel(periods)
 
     print_significant(norm76, airport_codes, month_labels);
 
-    % ---------- Figure ----------
+    % Figure
     fig = figure('Position', [40 80 1900 950], 'Color', 'w');
 
     ax30 = axes(fig, 'Position', [lay.x30 lay.bot lay.w30 lay.hgt]);
@@ -148,10 +148,8 @@ end
 fprintf('\n=== Done ===\n');
 
 
-%% ========================================================================
-%  HELPER FUNCTIONS
-%  Rows of every SNR matrix: three per airport, MLS on top, Fog at bottom.
-%% ========================================================================
+%% Helper functions
+% Every SNR matrix has three rows per airport: MLS on top, fog at the bottom.
 
 function hc = summer_height_classes(T, cols, airport_codes, year_range, ...
         summer_months, min_months)
