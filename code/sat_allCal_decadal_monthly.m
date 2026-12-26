@@ -6,6 +6,7 @@
 %
 % Cloud cells more than coast_mask_km inland are set to NaN before the
 % contours and population counts (the mask itself isn't drawn).
+%
 % Needs the Mapping Toolbox (shaperead, maptrimp, polysplit, readgeoraster).
 
 clear; clc;
