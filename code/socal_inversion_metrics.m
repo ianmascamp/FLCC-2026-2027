@@ -7,7 +7,7 @@
 % inversions - the station is at ~134 m) and anything above 4000 m is dropped.
 %
 % Saves output/socal_may_inversion_metrics.mat for socal_inversion_corr.m,
-% and makes Figure S15 (ZBASE histograms for each decade).
+% and makes Figure S16 (ZBASE histograms for each decade).
 
 clear; clc;
 
@@ -93,7 +93,7 @@ save(out_file, 'years', 'may_mean_zbase', 'may_median_zbase', ...
     'may_frac_high', 'may_n_soundings', 'may_n_valid', 'high_base_threshold_m');
 fprintf('\nSaved %s\n', out_file);
 
-%% Figure S15: decadal distributions of May ZBASE
+%% Figure S16: decadal distributions of May ZBASE
 % One histogram per decade of every valid May 12 UTC sounding, with the
 % median (dashed black) and mean (solid red) marked.
 decade_ranges = [1996 2005; 2006 2015; 2016 2025];
@@ -128,6 +128,6 @@ for d = 1:3
     grid(ax, 'on');  box(ax, 'on');
     set(ax, 'FontSize', 11);
 end
-exportgraphics(fig, fullfile(out_dir, 'FigS15_zbase_distributions.png'), 'Resolution', 300);
-fprintf('Saved FigS15_zbase_distributions.png\n');
+exportgraphics(fig, fullfile(out_dir, 'FigS16_zbase_distributions.png'), 'Resolution', 300);
+fprintf('Saved FigS16_zbase_distributions.png\n');
 fprintf('Done.\n');

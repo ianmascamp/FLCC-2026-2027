@@ -229,9 +229,9 @@ plot(ax_d, years, area_series, '-o', 'Color', [0.2 0.2 0.2], ...
     'MarkerSize', 5, 'LineWidth', 1.6, 'MarkerFaceColor', [0.2 0.2 0.2]);
 
 xlim(ax_d, [year_start, year_end]);
-xlabel(ax_d, 'Year', 'FontSize', 12);
-ylabel(ax_d, sprintf('Land area > %.0f%% (km^2)', contour_threshold*100), 'FontSize', 12);
-set(ax_d, 'FontSize', 10.5, 'Box', 'on', 'Layer', 'top');
+set(ax_d, 'FontSize', 13, 'Box', 'on', 'Layer', 'top');   % ticks first, then the labels
+xlabel(ax_d, 'Year', 'FontSize', 15);
+ylabel(ax_d, sprintf('Land area > %.0f%% (km^2)', contour_threshold*100), 'FontSize', 15);
 grid(ax_d, 'on'); ax_d.YGrid = 'on'; ax_d.XGrid = 'off';
 add_panel_label(ax_d, 'd');
 
@@ -274,8 +274,8 @@ function draw_climatology_panel(ax, reg, mon_fields, month_names, month_colors, 
     pcolor(ax, LON_P, LAT_P, log10(pop_sub + 1)); shading(ax, 'flat');
     colormap(ax, pop_cmap); caxis(ax, [0, 4]);
     cb = colorbar(ax, 'Location', 'eastoutside');
-    cb.Label.String = 'Population per cell'; cb.Label.FontSize = 10;
-    cb.Ticks = [0,1,2,3,4]; cb.TickLabels = {'0','10','100','1 k','10 k'}; cb.FontSize = 8;
+    cb.Ticks = [0,1,2,3,4]; cb.TickLabels = {'0','10','100','1 k','10 k'}; cb.FontSize = 12;
+    cb.Label.String = 'Population per cell'; cb.Label.FontSize = 14;
 
     buf  = 0.5;
     bbox = [reg.lon_lim(1)-buf, reg.lat_lim(1)-buf; reg.lon_lim(2)+buf, reg.lat_lim(2)+buf];
@@ -298,14 +298,12 @@ function draw_climatology_panel(ax, reg, mon_fields, month_names, month_colors, 
     xlim(ax, reg.lon_lim); ylim(ax, reg.lat_lim);
     mean_lat = mean(reg.lat_lim) * pi / 180;
     daspect(ax, [1, cos(mean_lat), 1]); box(ax, 'on');
-    xlabel(ax, 'Longitude', 'FontSize', 10); ylabel(ax, 'Latitude', 'FontSize', 10);
-    set(ax, 'FontSize', 9);
+    % Set the tick size first, since changing the axes FontSize resizes the labels too
+    set(ax, 'FontSize', 13);
+    xlabel(ax, 'Longitude', 'FontSize', 15); ylabel(ax, 'Latitude', 'FontSize', 15);
 
-    % Month legend goes bottom left in both (a) and (b), nudged up so it
-    % doesn't cover the panel letter.
-    lg = legend(ax, ch_leg, month_names, 'Location', 'southwest', 'FontSize', 8.5);
-    drawnow;
-    lg.Position(2) = lg.Position(2) + 0.045;   % figure-normalized lift
+    % Month legend in the bottom left of both (a) and (b)
+    legend(ax, ch_leg, month_names, 'Location', 'southwest', 'FontSize', 12);
 
     % Per-month population annotation block
     annot_lines = cell(1,5);
@@ -314,9 +312,10 @@ function draw_climatology_panel(ax, reg, mon_fields, month_names, month_colors, 
     end
     annotation_str = strjoin(annot_lines, newline);
 
+    annot_margin = 3;   % padding inside the white box, in points
     switch reg.annot_corner
         case 'upper_right'
-            ax_x = reg.lon_lim(2)-0.12; ax_y = reg.lat_lim(2)-0.12;
+            ax_x = reg.lon_lim(2); ax_y = reg.lat_lim(2);   % right in the corner
             h_align = 'right'; v_align = 'top';
         case 'upper_left'
             ax_x = reg.lon_lim(1)+0.12; ax_y = reg.lat_lim(2)-0.12;
@@ -328,10 +327,17 @@ function draw_climatology_panel(ax, reg, mon_fields, month_names, month_colors, 
             ax_x = reg.lon_lim(1)+0.12; ax_y = reg.lat_lim(1)+0.45;   % raised to clear the (b) panel label
             h_align = 'left'; v_align = 'bottom';
     end
-    text(ax, ax_x, ax_y, annotation_str, ...
-        'FontSize', 9, 'FontWeight', 'normal', 'Color', [0.15 0.15 0.15], ...
-        'BackgroundColor', [1 1 1 0.75], 'Margin', 3, ...
+    ht = text(ax, ax_x, ax_y, annotation_str, ...
+        'FontSize', 11, 'FontWeight', 'normal', 'Color', [0.15 0.15 0.15], ...
+        'BackgroundColor', [1 1 1 0.75], 'Margin', annot_margin, ...
         'HorizontalAlignment', h_align, 'VerticalAlignment', v_align);
+    if strcmp(reg.annot_corner, 'upper_right')
+        % The white box sticks out past the text by the margin, so pull it
+        % back in by that much so its edges sit on the corner
+        ht.Units = 'points';
+        ht.Position(1:2) = ht.Position(1:2) - annot_margin;
+        ht.Units = 'data';
+    end
 
     add_panel_label(ax, panel_letter);
 end
@@ -344,8 +350,8 @@ function draw_decadal_panel(ax, reg, dec_fields, decade_labels, decade_colors, .
     pcolor(ax, LON_P, LAT_P, log10(pop_sub + 1)); shading(ax, 'flat');
     colormap(ax, pop_cmap); caxis(ax, [0, 4]);
     cb = colorbar(ax, 'Location', 'eastoutside');
-    cb.Label.String = 'Population per cell'; cb.Label.FontSize = 10;
-    cb.Ticks = [0,1,2,3,4]; cb.TickLabels = {'0','10','100','1 k','10 k'}; cb.FontSize = 8;
+    cb.Ticks = [0,1,2,3,4]; cb.TickLabels = {'0','10','100','1 k','10 k'}; cb.FontSize = 12;
+    cb.Label.String = 'Population per cell'; cb.Label.FontSize = 14;
 
     buf  = 0.5;
     bbox = [reg.lon_lim(1)-buf, reg.lat_lim(1)-buf; reg.lon_lim(2)+buf, reg.lat_lim(2)+buf];
@@ -364,23 +370,39 @@ function draw_decadal_panel(ax, reg, dec_fields, decade_labels, decade_colors, .
             'LineColor', decade_colors{d});
         ch_leg(d).DisplayName = decade_labels{d}; ch_leg(d).HandleVisibility = 'on';
     end
-    legend(ax, ch_leg, decade_labels, 'Location', reg.legend_loc, 'FontSize', 8.5);
-
     xlim(ax, reg.lon_lim); ylim(ax, reg.lat_lim);
     mean_lat = mean(reg.lat_lim) * pi / 180;
     daspect(ax, [1, cos(mean_lat), 1]); box(ax, 'on');
-    xlabel(ax, 'Longitude', 'FontSize', 10); ylabel(ax, 'Latitude', 'FontSize', 10);
-    set(ax, 'FontSize', 9);
+    % Set the tick size first, since changing the axes FontSize resizes the labels too
+    set(ax, 'FontSize', 13);
+    xlabel(ax, 'Longitude', 'FontSize', 15); ylabel(ax, 'Latitude', 'FontSize', 15);
+
+    lg = legend(ax, ch_leg, decade_labels, 'Location', reg.legend_loc, 'FontSize', 12);
+    if strcmp(reg.legend_loc, 'northeast')
+        snap_to_upper_right(ax, lg);
+    end
 
     add_panel_label(ax, panel_letter);
 end
 
 
+function snap_to_upper_right(ax, lg)
+    % MATLAB's 'northeast' leaves a small gap, so move the legend until its
+    % top-right corner sits on the top-right corner of the map. tightPosition
+    % gives the box the map is actually drawn in (smaller than ax.Position
+    % because of daspect).
+    drawnow;
+    pb = tightPosition(ax);          % figure-normalized, same as the legend
+    lg.Units = 'normalized';
+    lp = lg.Position;
+    lg.Position = [pb(1)+pb(3)-lp(3), pb(2)+pb(4)-lp(4), lp(3), lp(4)];
+end
+
+
 function add_panel_label(ax, letter)
-    % Panel letter, e.g. (a), in the bottom-left corner inside the axes
-    text(ax, 0.02, 0.025, sprintf('(%s)', letter), 'Units', 'normalized', ...
+    % Panel letter, e.g. (a), just above the top-left corner of the axes
+    text(ax, 0, 1.01, sprintf('(%s)', letter), 'Units', 'normalized', ...
         'FontSize', 14, 'FontWeight', 'bold', 'Color', [0 0 0], ...
-        'BackgroundColor', [1 1 1 0.8], 'Margin', 2, ...
         'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom', ...
         'Clipping', 'off', 'HandleVisibility', 'off');
 end

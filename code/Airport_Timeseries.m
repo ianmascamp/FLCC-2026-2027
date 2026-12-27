@@ -1,4 +1,4 @@
-% Figures S2-S10: summer cloud cover time series at each airport.
+% Figures S4-S12: summer cloud cover time series at each airport.
 % Makes 9 figures, each with one panel per airport:
 %   1-5  all cloud below 2000 m, for May, June, July, August and September
 %   6    same, for the May-Sep mean
@@ -69,9 +69,9 @@ n_airports_target = length(airport_codes_target);
 nYears            = length(year_range);
 n_summer          = length(summer_months);
 
-% c_data: [nYears x n_airports_target x n_summer x 3], cumulative levels
+% cum_data: [nYears x n_airports_target x n_summer x 3], cumulative levels
 levels   = [400, 1000, 2000];
-c_data = NaN(nYears, n_airports_target, n_summer, 3);
+cum_data = NaN(nYears, n_airports_target, n_summer, 3);
 
 for j = 1:n_airports_target
     airport = airport_codes_target{j};
@@ -92,22 +92,22 @@ for j = 1:n_airports_target
         for m = 1:n_summer
             rows = find(in_airport & T.month == summer_months(m));
             [found, y_idx] = ismember(T.year(rows), year_range);
-            c_data(y_idx(found), j, m, h) = vals(rows(found));
+            cum_data(y_idx(found), j, m, h) = vals(rows(found));
         end
     end
 end
 
 % If the CSV stores fractions (0-1), convert to percent to match the labels
-if max(c_data(:)) <= 1
-    c_data = c_data * 100;
+if max(cum_data(:)) <= 1
+    cum_data = cum_data * 100;
     fprintf('Values look like fractions (0-1); converted to percent.\n');
 end
 
 % Monthly series: combined <=2000m, then the three separate height classes
-combined   = c_data(:, :, :, 3);
-class_data = {c_data(:, :, :, 1), ...
-              c_data(:, :, :, 2) - c_data(:, :, :, 1), ...
-              c_data(:, :, :, 3) - c_data(:, :, :, 2)};
+combined   = cum_data(:, :, :, 3);
+class_data = {cum_data(:, :, :, 1), ...
+              cum_data(:, :, :, 2) - cum_data(:, :, :, 1), ...
+              cum_data(:, :, :, 3) - cum_data(:, :, :, 2)};
 class_labels = {'<400m', '400-1000m', '1000-2000m'};
 
 %% List of figures to draw

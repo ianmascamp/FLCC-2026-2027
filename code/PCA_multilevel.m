@@ -1,4 +1,4 @@
-% Figure 2 and Figure S16: PCA of daytime summer cloud cover by height class.
+% Figure 2 and Figure S2: PCA of daytime summer cloud cover by height class.
 % Ten coastal California airports, May-Sep, 1950-2025.
 %
 % "Daytime" is the average of the 07, 10, 13 and 16 PST obs (the day_* columns).
@@ -37,7 +37,7 @@ day_hours     = [7 10 13 16];                          % PST
 
 height_labels = {'<400 m', '400-1000 m', '1000-2000 m'};
 
-% Save the paper figures (Figure 2 and S16) as PNGs
+% Save the paper figures (Figure 2 and S2) as PNGs
 save_figs = true;
 fig_width = 9.0;   % inches; text width of a landscape letter page with 1-inch margins
 
@@ -61,9 +61,7 @@ check_day_hours(T, day_cols, day_hours, ap_col, stations, year_range, summer_mon
 print_fill_report(n_filled, stations, year_range, length(summer_months));
 print_climatology(clim, stations, summer_months, height_labels);
 
-x_vals      = (1:nYears)';
-xticks_idx  = find(mod(year_range, 10) == 0);
-year_labels = arrayfun(@num2str, year_range, 'UniformOutput', false);
+x_vals = (1:nYears)';
 
 %% Multilevel PCA (all three height classes together)
 
@@ -76,53 +74,14 @@ fprintf('\nMultilevel PCA (daytime):\n');
 for m = 1:3
 
     pc          = score(:,m) * sqrt(latent(m));
-    p_fit       = polyfit(x_vals, pc, 1);
     [r_t, pv_t] = corr(x_vals, pc);
     fprintf('  PC%d: %.2f%% variance,  trend r = %.4f (p = %.4f)\n', m, explained(m), r_t, pv_t);
-
-    C_mode = zeros(1, 3*nStations);
-    for j = 1:3*nStations
-        C_mode(j) = corr(X_std(:,j), pc);
-    end
-
-    % Quick-look figure for each mode (not in the paper)
-
-    figure('Position', [100 100 1400 900]);
-
-    subplot(2,1,1)
-    plot(x_vals, pc, 'o-', 'Color', [0.5 0.5 0.5], 'LineWidth', 1.2)
-    hold on
-    plot(x_vals, movmean(pc, 10), 'r-', 'LineWidth', 1.5)
-    plot(x_vals, polyval(p_fit, x_vals), 'k-', 'LineWidth', 1.5)
-    hold off
-    ylabel(sprintf('PC%d Score', m))
-    xlim([1 nYears]); grid on
-    set(gca, 'FontSize', 12)
-    legend({'Raw Data', 'Smoothed (10-pt MA)', 'Linear Fit'}, 'Location', 'best')
-    text(0.02, 0.95, sprintf('r = %.2f  (p = %.4f)', r_t, pv_t), ...
-         'FontSize', 12, 'FontAngle', 'italic', ...
-         'Units', 'normalized', 'VerticalAlignment', 'top')
-    xticks(xticks_idx); xticklabels(year_labels(xticks_idx)); xtickangle(45)
-
-    subplot(2,1,2)
-    b = bar(reshape(C_mode, nStations, 3));
-    set(b(1), 'FaceColor', [0 0 1])
-    set(b(2), 'FaceColor', [1 1 0], 'EdgeColor', [0.6 0.6 0])
-    set(b(3), 'FaceColor', [1 0 0])
-    ylabel('Correlation (r)')
-    ylim([-1 1]); grid on          % correlations with PC2 and PC3 can be negative
-    xticks(1:nStations); xticklabels(stations); xtickangle(45)
-    legend(height_labels, 'Location', 'northeastoutside')
-    set(gca, 'FontSize', 12)
-
-    sgtitle(sprintf('Multilevel PCA - Mode %d (PC%d) - Daytime - Variance Explained: %.1f%%', ...
-        m, m, explained(m)), 'FontSize', 14)
 end
 
 %% Individual PCA for each height class
 
 X_cells = {X400, Xmid, Xhigh};
-n_modes = 2;     % PC1 (Figure 2) and PC2 (Figure S16)
+n_modes = 2;     % PC1 (Figure 2) and PC2 (Figure S2)
 socal   = ismember(stations, {'KNTD','KLAX','KLGB','KSAN','KNZY'});
 
 % Cell arrays indexed {mode}{height class}; numeric arrays (mode, height class)
@@ -195,7 +154,7 @@ if save_figs
     exportgraphics(fig4, fullfile(out_dir, 'combined_PCA_Daytime.png'), 'Resolution', 600);
 end
 
-%% Figure S16: same as Figure 2 but for PC2, without the matrix column
+%% Figure S2: same as Figure 2 but for PC2, without the matrix column
 
 fig8 = plot_combined(year_range, stations, height_labels, pcs_m{2}, fits_m{2}, ...
     r_m(2,:), p_m(2,:), slope_m(2,:), expl_m(2,:), C_m{2}, X_cells, {}, fig_width, 2);
@@ -211,64 +170,6 @@ for k = 1:3
         fprintf('%-6s', stations{a}); fprintf('%7.2f', R_cells{k}(a,:)); fprintf('\n');
     end
 end
-
-%% Extra check: anomaly time series at KSAN and KMRY (not in the paper)
-
-ts_names = {'KSAN', 'KMRY'};
-
-figure('Position', [100 100 1400 1000]);
-for row = 1:3
-    for col = 1:2
-        subplot(3, 2, (row-1)*2 + col)
-        ts   = X_cells{row}(:, strcmp(stations, ts_names{col}));
-        p_ts = polyfit(x_vals, ts, 1);
-        [r_ts, pval_ts] = corr(x_vals, ts);
-
-        plot(x_vals, ts, 'o-', 'Color', [0.5 0.5 0.5], 'LineWidth', 1.0)
-        hold on
-        plot(x_vals, movmean(ts, 10), 'r-', 'LineWidth', 1.5)
-        plot(x_vals, polyval(p_ts, x_vals), 'k-', 'LineWidth', 1.5)
-        plot([1 nYears], [0 0], 'b--', 'LineWidth', 0.8)
-        hold off
-        xlim([1 nYears]); grid on
-        set(gca, 'FontSize', 11)
-        ylabel('Cloud Freq Anomaly')
-        text(0.02, 0.97, ...
-             sprintf('r = %.2f\np = %.4f\nslope = %.4f yr^{-1}', r_ts, pval_ts, p_ts(1)), ...
-             'FontSize', 10, 'FontAngle', 'italic', ...
-             'Units', 'normalized', 'VerticalAlignment', 'top')
-        if row == 1
-            legend({'Raw Anomaly', 'Smoothed (10-pt MA)', 'Linear Fit', 'Zero'}, ...
-                'Location', 'best', 'FontSize', 9)
-        end
-        title(sprintf('%s - %s', ts_names{col}, height_labels{row}), 'FontSize', 11)
-        xticks(xticks_idx); xticklabels(year_labels(xticks_idx)); xtickangle(45)
-    end
-end
-sgtitle('Station Anomaly Time Series - KSAN and KMRY - Daytime', 'FontSize', 14)
-
-%% Extra check: 1000-2000 m anomaly at each airport, 1998 in red (not in the paper)
-
-i98 = find(year_range == 1998);
-
-figure('Position', [100 100 1600 1000]);
-fprintf('\n1000-2000 m anomaly in 1998 (daytime):\n');
-for a = 1:nStations
-    subplot(2, 5, a)
-    plot(year_range, Xhigh(:,a), 'o-', 'Color', [0.5 0.5 0.5], 'LineWidth', 1, 'MarkerSize', 3)
-    hold on
-    plot(1998, Xhigh(i98,a), 'ro', 'MarkerSize', 10, 'LineWidth', 2)
-    plot([1950 2025], [0 0], 'b--', 'LineWidth', 0.8)
-    hold off
-    title(stations{a}, 'FontSize', 11)
-    ylabel('Anomaly')
-    xlim([1950 2025]); grid on
-    xticks([1960 1980 2000 2020]); xtickangle(45)
-    set(gca, 'FontSize', 9)
-    fprintf('  %-6s %8.4f   (%d of %d months filled)\n', ...
-        stations{a}, Xhigh(i98,a), n_filled(i98,a), length(summer_months));
-end
-sgtitle('1000-2000 m Cloud Anomaly per Airport - Daytime (1998 in red)', 'FontSize', 13)
 
 fprintf('\n=== Daytime analysis complete ===\n');
 
@@ -458,16 +359,16 @@ function fig = plot_combined(years, stations, height_labels, pcs, fits, ...
 % by hand in inches; gap_row leaves room for the x labels under each row.
 
     fs       = 10;     % axis labels, ticks, statistics and key, in points
-    fs_title = 10;     % panel titles (bold)
+    fs_letter = 12;    % panel letters (bold)
     fs_cell  = 9;      % r values in the matrices
     nS       = length(stations);
 
     % Layout in inches - change these to move things around
-    left = 0.56;  gap1 = 0.60;  gap2 = 0.52;  right = 0.05;
+    left = 0.72;  gap1 = 0.60;  gap2 = 0.15;  right = 0.42;   % matrix airport labels sit on the right
     w_mat  = 2.30;                              % matrix width
     row_h  = 1.30;                              % height of every panel
-    w_left = 0.61 * (fig_width - left - gap1 - gap2 - right - w_mat);
-    w_mid  = 0.39 * (fig_width - left - gap1 - gap2 - right - w_mat);
+    w_left = 0.65 * (fig_width - left - gap1 - gap2 - right - w_mat);
+    w_mid  = 0.35 * (fig_width - left - gap1 - gap2 - right - w_mat);
     bottom = 1.08;  gap_row = 0.63;  top = 0.24;
     fig_h  = bottom + 3*row_h + 2*gap_row + top;
     x_mid  = left + w_left + gap1;
@@ -475,7 +376,7 @@ function fig = plot_combined(years, stations, height_labels, pcs, fits, ...
     show_matrix = ~isempty(R_cells);
     if ~show_matrix
         fig_width = x_mid + w_mid + 0.30;    % same panel sizes, no third column;
-                                             % 0.30 in on the right for the titles
+                                             % plus a little room on the right
     end
     pc_name = sprintf('PC%d', mode);
 
@@ -518,9 +419,10 @@ function fig = plot_combined(years, stations, height_labels, pcs, fits, ...
         xticks(years(mod(years, 10) == 0))
         grid on
         set(ax, 'FontSize', fs, 'Box', 'on')
-        ylabel([pc_name ' score'], 'FontSize', fs)
-        panel_title(sprintf('%s %s (%.1f%% variance)', height_labels{row}, pc_name, expl(row)), fs_title)
-        text(0.015, 0.97, sprintf('r = %.2f,  p = %.4f,  slope = %.4f yr^{-1}', ...
+        % No panel titles, so the height class and variance go in the y label
+        ylabel({height_labels{row}, sprintf('%s score (%.1f%%)', pc_name, expl(row))}, 'FontSize', fs)
+        if row == 1, panel_letter(ax, '(a)', fs_letter); end
+        text(0.015, 0.97, sprintf('r = %.2f, p = %.3f, slope = %.3f yr^{-1}', ...
              r_vals(row), p_vals(row), slopes(row)), 'Units', 'normalized', ...
              'VerticalAlignment', 'top', 'FontSize', fs, 'FontAngle', 'italic')
         if row == 1
@@ -545,7 +447,7 @@ function fig = plot_combined(years, stations, height_labels, pcs, fits, ...
         grid on
         set(ax, 'FontSize', fs, 'Box', 'on')
         ylabel('Correlation (r)', 'FontSize', fs)
-        panel_title(sprintf('%s station correlations', height_labels{row}), fs_title)
+        if row == 1, panel_letter(ax, '(b)', fs_letter); end
         xticklabels(stations)
         xtickangle(ax, 45)
 
@@ -574,8 +476,8 @@ function fig = plot_combined(years, stations, height_labels, pcs, fits, ...
             end
         end
         set(ax, 'XTick', 1:nS, 'YTick', 1:nS, 'YTickLabel', stations, ...
-                'FontSize', fs, 'TickLength', [0 0], 'Box', 'on')
-        panel_title(sprintf('%s between airports', height_labels{row}), fs_title)
+                'YAxisLocation', 'right', 'FontSize', fs, 'TickLength', [0 0], 'Box', 'on')
+        if row == 1, panel_letter(ax, '(c)', fs_letter); end
         set(ax, 'XTickLabel', stations)
         xtickangle(ax, 45)
     end
@@ -613,8 +515,8 @@ function draw_key(y, font_size)
 end
 
 
-function panel_title(str, font_size)
-% Bold title close above the current axes (tighter than title()).
-    text(0.5, 1.03, str, 'Units', 'normalized', 'HorizontalAlignment', 'center', ...
+function panel_letter(ax, letter, font_size)
+% Panel letter, e.g. (a), just above the top-left corner of the axes.
+    text(ax, 0, 1.03, letter, 'Units', 'normalized', 'HorizontalAlignment', 'left', ...
          'VerticalAlignment', 'bottom', 'FontSize', font_size, 'FontWeight', 'bold')
 end

@@ -1,4 +1,4 @@
-% Figure S13: 30-year (1996-2025) trends in GOES daytime cloud cover.
+% Figure S14: 30-year (1996-2025) trends in GOES daytime cloud cover.
 % Six maps: the May-Sep mean, then May through September.
 %   colored        = OLS trend in cloud fraction per decade, where p < p_color
 %   white          = trend smaller than 0.025 per decade, or not significant

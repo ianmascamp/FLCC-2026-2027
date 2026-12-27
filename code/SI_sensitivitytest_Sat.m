@@ -1,4 +1,4 @@
-%% Figure S12: sensitivity of population estimates to the FLCC frequency threshold
+%% Figure S1: sensitivity of population estimates to the FLCC frequency threshold
 % Population inside the 1996-2025 climatological GOES daytime FLCC contour,
 % for each summer month, as the contour threshold varies from 5% to 60%.
 %   (a) Northern California   (b) Southern California
@@ -7,7 +7,7 @@
 %
 % Inputs : data/california_yearly_composites_daytime.mat
 %          external/landscan-usa-2021-day/landscan-usa-2021-conus-day.tif
-% Output : output/FigS12_threshold_sensitivity.png
+% Output : output/FigS1_threshold_sensitivity.png
 % Needs the Mapping Toolbox (readgeoraster).
 clear; clc;
 
@@ -24,7 +24,7 @@ if ~exist(out_dir, 'dir'), mkdir(out_dir); end
 
 cache_file    = fullfile(data_dir, 'california_yearly_composites_daytime.mat');
 landscan_file = fullfile(ext_dir, 'landscan-usa-2021-day', 'landscan-usa-2021-conus-day.tif');
-out_png       = fullfile(out_dir, 'FigS12_threshold_sensitivity.png');
+out_png       = fullfile(out_dir, 'FigS1_threshold_sensitivity.png');
 
 %% Settings
 thresholds        = 0.05:0.025:0.60;   % cloud-frequency thresholds (fraction)
@@ -108,9 +108,7 @@ clear pop_raw
 %% Figure
 fig = figure('Position', [60, 80, 1500, 700], 'Color', 'w');
 tl  = tiledlayout(fig, 1, 2, 'TileSpacing', 'loose', 'Padding', 'compact');
-title(tl, 'Threshold Sensitivity: Population within Low-Cloud Contour (1996–2025 Mean)', ...
-    'FontSize', 14, 'FontWeight', 'bold');
-letters = {'a', 'b'};
+letters = {'(a)', '(b)'};
 x_pct   = thresholds * 100;
 
 for r = 1:2
@@ -140,11 +138,12 @@ for r = 1:2
     xlabel(ax, 'Cloud cover threshold (%)', 'FontSize', 11);
     grid(ax, 'on');  box(ax, 'on');
     set(ax, 'FontSize', 10);
-    title(ax, sprintf('%s\nPopulation vs. Cloud Cover Threshold by Summer Month', regs(r).tag), ...
-        'FontSize', 12);
+    title(ax, regs(r).tag, 'FontSize', 12, 'FontWeight', 'normal');   % just the region name
     legend(ax, h, summer_month_names, 'Location', 'northeast', 'FontSize', 10);
-    text(ax, -0.12, 1.06, letters{r}, 'Units', 'normalized', 'FontSize', 16, ...
-        'FontWeight', 'bold');
+    % Panel letter just above the top-left corner, same as the main figures
+    text(ax, 0, 1.01, letters{r}, 'Units', 'normalized', 'FontSize', 14, ...
+        'FontWeight', 'bold', 'HorizontalAlignment', 'left', ...
+        'VerticalAlignment', 'bottom', 'Clipping', 'off');
 end
 
 exportgraphics(fig, out_png, 'Resolution', 300);

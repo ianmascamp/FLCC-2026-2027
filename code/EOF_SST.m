@@ -1,10 +1,12 @@
-% Figure S1: canonical correlation analysis (CCA) between summer North
+% Figure S3: canonical correlation analysis (CCA) between summer North
 % Pacific SST and West Coast summer low cloudiness.
 %
-% Makes three figures:
-%   1. CCA mode 1 time series (SST side, cloud side, and the PDO)
-%   2. map of how CC1 (SST side) correlates with summer SST
-%   3. each airport's correlation with CC1 (cloud side)
+% Makes one three-panel figure:
+%   (a) each airport's correlation with CC1 (cloud side)
+%   (b) map of how CC1 (SST side) correlates with summer SST
+%   (c) CCA mode 1 time series (SST side, cloud side, and the PDO)
+% (a) and (b) sit side by side, (c) runs across the bottom. Saved to
+% output/FigS3_CCA_SST.png
 %
 % The settings you'd normally change are the first three in config:
 %   year_end            - 2012 or 2024
@@ -325,7 +327,7 @@ cmap_rdbu = interp1(linspace(0,1,10), RdBu10, linspace(0,1,10));
         grid on;
     end
 
-% Title suffix strings (used in all figure titles)
+% Labels for the printed summary at the end
 if config.use_california_only
     ap_label = 'CA airports';
 else
@@ -334,7 +336,23 @@ end
 period_label = sprintf('%d-%d', config.year_start, config.year_end);
 height_label = sprintf('%dm', config.height_class);
 
-%% Figure 1: CCA mode 1 time series
+%% Figure S3 layout
+% All three plots go in one figure: (a) airport correlations and (b) the
+% SST map side by side on top, and (c) the time series across the bottom
+% since it's the widest. Positions are [left bottom width height] as
+% fractions of the figure.
+
+fig_s3 = figure('Name', 'Figure S3: CCA mode 1', 'Position', [60 60 1500 1100], 'Color', 'w');
+pos_a = [0.08 0.43 0.18 0.52];   % airport bars (legend goes in the gap to its right)
+pos_b = [0.36 0.43 0.56 0.52];   % SST map (the colorbar takes some of this)
+pos_c = [0.08 0.07 0.84 0.26];   % time series
+
+% Bold panel letter just above the top-left corner of an axes
+label_panel = @(ax, s) text(ax, 0, 1.01, s, 'Units', 'normalized', ...
+    'FontSize', 14, 'FontWeight', 'bold', 'HorizontalAlignment', 'left', ...
+    'VerticalAlignment', 'bottom', 'Clipping', 'off', 'HandleVisibility', 'off');
+
+%% Panel (c): CCA mode 1 time series
 
 col_sst   = [0.10 0.43 0.76];
 col_cloud = [0.55 0.55 0.55];
@@ -349,8 +367,7 @@ for mode = 1   % CC1 only
         V_n = -V_n;
     end
 
-    figure('Name', sprintf('Fig %d: CCA Mode %d Time Series', 1, mode), ...
-           'Position', [50 50+mode*420 1300 400]);
+    ax_c = axes(fig_s3, 'Position', pos_c);
 
     yyaxis left
     hold on
@@ -376,6 +393,12 @@ for mode = 1   % CC1 only
     end
     ylabel('PDO');
 
+    % Bigger text, and stop the x axis at the last year of data
+    set(ax_c, 'FontSize', 14);
+    xlim(ax_c, [min(yrs_clean) max(yrs_clean)]);
+    yyaxis left;  ylabel(sprintf('CC%d (std)', mode), 'FontSize', 16);
+    yyaxis right; ylabel('PDO', 'FontSize', 16);
+
     % Print diagnostics
     fprintf('\n=== CCA Mode %d ===\n', mode);
     [rc, pc] = corr(U_n, V_n);
@@ -386,7 +409,7 @@ for mode = 1   % CC1 only
     fprintf('  PDO vs CC%d Cloud:      r = %.3f, p = %.4f\n', mode, rq, pq);
 end
 
-%% Figure 2: map of CC1 (SST side) vs summer SST
+%% Panel (b): map of CC1 (SST side) vs summer SST
 
 % Build index into data_filled for the clean years
 sst_yr_mask = ismember(unique_years, yrs_clean);
@@ -409,18 +432,18 @@ for mode = 1   % CC1 only
         end
     end
 
-    figure('Name', sprintf('Fig %d: CC%d-SST Correlation Map', 2, mode), ...
-           'Position', [600 50+mode*420 1200 560]);
+    ax_b = axes(fig_s3, 'Position', pos_b);
     hold on;
 
     pcolor(LonGrid, LatGrid, corr_map');
     shading flat;
-    colormap(flipud(cmap_rdbu));   % red = positive, blue = negative
+    colormap(ax_b, flipud(cmap_rdbu));   % red = positive, blue = negative
     caxis([-1 1]);
     cb = colorbar;
     cb.Ticks      = linspace(-1,1,11);
     cb.TickLabels = {'-1.0','-0.8','-0.6','-0.4','-0.2','0.0','0.2','0.4','0.6','0.8','1.0'};
-    ylabel(cb, 'Correlation (r)');
+    cb.FontSize = 13;
+    ylabel(cb, 'Correlation (r)', 'FontSize', 15);
 
     contour(LonGrid, LatGrid, corr_map', [-0.75 0.75], 'k', 'LineWidth', 2.5);
     contour(LonGrid, LatGrid, corr_map', [-0.50 0.50], 'k', 'LineWidth', 1.0);
@@ -437,15 +460,15 @@ for mode = 1   % CC1 only
     h2c = plot(NaN,NaN,'k','LineWidth',1.0);
     h3c = scatter(NaN,NaN,4,'k','filled');
     legend([h1c h2c h3c], {'|r| = 0.75','|r| = 0.50','p < 0.05'}, ...
-           'Location','southwest','FontSize',9);
+           'Location','southwest','FontSize',13);
 
-    title(sprintf('CC%d_{SST} vs Summer SST  |  %s, %s, %s', mode, period_label, ap_label, height_label));
-    xlabel('Longitude');  ylabel('Latitude');
+    set(ax_b, 'FontSize', 14);   % ticks first, since this also resizes the labels
+    xlabel('Longitude', 'FontSize', 16);  ylabel('Latitude', 'FontSize', 16);
     set_map_axes(lon, lat, lon_plot_idx, lat_plot_idx);
     hold off;
 end
 
-%% Figure 3: each airport's correlation with CC1 (cloud side)
+%% Panel (a): each airport's correlation with CC1 (cloud side)
 
 n_ap = numel(ap_idx);
 
@@ -478,16 +501,14 @@ for mode = 1   % CC1 only
         end
     end
 
-    figure('Name', sprintf('Fig %d: CC%d Airport Correlations', 3, mode), ...
-           'Position', [1250 50+mode*420 500 max(350, n_ap*18)]);
+    ax_a = axes(fig_s3, 'Position', pos_a);
     b = barh(r_ap, 'FaceColor','flat');
     b.CData = bcolor;
     set(gca, 'YTick',1:n_ap, 'YTickLabel',airport_labels, 'YDir','reverse');
-    xlabel(sprintf('Correlation with CC%d Cloud', mode));
-    ylabel('Airport');
-    xlim([-1 1]);
-    title(sprintf('Airport Correlations — CC%d Cloud  |  %s, %s, %s', ...
-          mode, period_label, ap_label, height_label));
+    set(ax_a, 'FontSize', 14);   % ticks first, since this also resizes the labels
+    xlabel(sprintf('Correlation with CC%d Cloud', mode), 'FontSize', 16);
+    ylabel('Airport', 'FontSize', 16);
+    xlim([0 1]);   % every airport correlation is positive, so no need for the negative side
     grid on;
 
     hold on;
@@ -495,17 +516,28 @@ for mode = 1   % CC1 only
     hL2 = plot(NaN,NaN,'s','MarkerFaceColor',[1 0.5 0],   'MarkerEdgeColor','none','MarkerSize',10);
     hL3 = plot(NaN,NaN,'s','MarkerFaceColor',[1 1 0],     'MarkerEdgeColor','none','MarkerSize',10);
     hL4 = plot(NaN,NaN,'s','MarkerFaceColor',[0.6 0.6 0.6],'MarkerEdgeColor','none','MarkerSize',10);
-    legend([hL1 hL2 hL3 hL4], {'p < 0.01','p < 0.05','p < 0.10','n.s.'}, ...
-           'Location','best');
+    lg = legend([hL1 hL2 hL3 hL4], {'p < 0.01','p < 0.05','p < 0.10','n.s.'}, 'FontSize', 13);
+    % Put the legend in the gap between (a) and (b), lined up with the top of (a)
+    lg.Units = 'normalized';
+    lg.Position(1) = pos_a(1) + pos_a(3) + 0.008;
+    lg.Position(2) = pos_a(2) + pos_a(4) - lg.Position(4);
     hold off;
 end
 
+
+%% Panel letters and save
+
+label_panel(ax_a, '(a)');
+label_panel(ax_b, '(b)');
+label_panel(ax_c, '(c)');
+exportgraphics(fig_s3, fullfile(out_dir, 'FigS3_CCA_SST.png'), 'Resolution', 300);
+fprintf('Saved FigS3_CCA_SST.png\n');
 
 fprintf('\n=== DONE ===\n');
 fprintf('Period       : %s\n', period_label);
 fprintf('Height class : %s\n', height_label);
 fprintf('Airports     : %s (%d)\n', ap_label, n_ap);
-fprintf('Figures generated: 3\n');
+fprintf('Figures generated: 1 (three panels)\n');
 
 %% Check: how close is the ICOADS SST to Rachel's SST file?
 fprintf('\n=== NOAA vs Rachel SST comparison ===\n');

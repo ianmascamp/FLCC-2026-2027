@@ -35,7 +35,7 @@ Each script locates the repository root from its own location. You can run it fr
 | `climatology_24hr_all_airports.csv` | 24-hour cloud occurrence climatology by airport (Figure 1) |
 | `california_yearly_composites_daytime.mat` | GOES-derived daytime FLCC frequency, May–September, 1996–2025 (retrieval of Clemesha et al., 2016): `yearly_monthly_composite` [lon × lat × month × year], `lon_subset_trend`, `lat_subset_trend` |
 | `miramar_inversion.csv` | Inversion-base height (`ZBASE_masl`, m above sea level) and strength (`DT_C`) for each sounding at San Diego/Miramar (NKX), from radiosonde observations |
-| `finalclc1000.mat`, `finalclc2000.mat` | Summer low-cloud occurrence (cloud bases ≤1000 m and ≤2000 m) on the 20-airport West Coast network of Schwartz et al. (2014), extended through 2024 (Figure S1) |
+| `finalclc1000.mat`, `finalclc2000.mat` | Summer low-cloud occurrence (cloud bases ≤1000 m and ≤2000 m) on the 20-airport West Coast network of Schwartz et al. (2014), extended through 2024 (Figure S3) |
 | `pdoSummerMeans.mat` | May–September mean Pacific Decadal Oscillation index (NOAA NCEI) |
 | `rachelSST.nc` | North Pacific SST anomaly grid; defines the SST domain for the canonical correlation analysis |
 
@@ -48,22 +48,21 @@ The ICOADS SST, U.S. county boundaries, GSHHG coastline, and LandScan USA 2021 d
 | Figure | Script | Output (in `output/`) |
 |---|---|---|
 | 1 | `climatology.m` | *(on screen)* |
-| 2, S16 | `PCA_multilevel.m` | `combined_PCA_Daytime.png`, `PC2_Daytime.png` |
-| 3, S11 | `monthly_heatmap_CLC.m` | `Fig3_trend_SNR_daytime.png`, `FigS11_trend_SNR_7am.png` |
+| 2, S2 | `PCA_multilevel.m` | `combined_PCA_Daytime.png`, `PC2_Daytime.png` |
+| 3, S13 | `monthly_heatmap_CLC.m` | `Fig3_trend_SNR_daytime.png`, `FigS13_trend_SNR_7am.png` |
 | 4 | `Sat_Analysis_paper.m` | `california_figure4_merged.png` |
-| S1 | `EOF_SST.m` | *(on screen)* |
-| S2–S10 | `Airport_Timeseries.m` | *(on screen; 9 figures)* |
-| S12 | `SI_sensitivitytest_Sat.m` | `FigS12_threshold_sensitivity.png` |
-| S13 | `sat_trends_allCal.m` | `california_cloud_trend_maps_daytime.png` |
-| S14 | `socal_inversion_corr.m` (run order below) | `socal_inversion_vs_cloud_area_scatter.png` |
-| S15 | `socal_inversion_metrics.m` | `FigS15_zbase_distributions.png` |
-| S17 | `SI_Allcal_Sat_monthly.m` | `california_monthly_contours.png` |
+| S1 | `SI_sensitivitytest_Sat.m` | `FigS1_threshold_sensitivity.png` |
+| S3 | `EOF_SST.m` | `FigS3_CCA_SST.png` |
+| S4–S12 | `Airport_Timeseries.m` | *(on screen; 9 figures)* |
+| S14 | `sat_trends_allCal.m` | `california_cloud_trend_maps_daytime.png` |
+| S15 | `socal_inversion_corr.m` (run order below) | `socal_inversion_vs_cloud_area_scatter.png` |
+| S16 | `socal_inversion_metrics.m` | `FigS16_zbase_distributions.png` |
 
 ### Run order
 
-Most scripts run independently. The inversion analysis (Figure S14) needs two intermediate files, so run these three in order:
+Most scripts run independently. The inversion analysis (Figure S15) needs two intermediate files, so run these three in order:
 
-1. `socal_inversion_metrics.m`, which writes `output/socal_may_inversion_metrics.mat` (and draws Figure S15)
+1. `socal_inversion_metrics.m`, which writes `output/socal_may_inversion_metrics.mat` (and draws Figure S16)
 2. `Sat_Analysis_paper.m`, which writes `output/socal_may_cloud_area.mat`
 3. `socal_inversion_corr.m`
 

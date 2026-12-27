@@ -1,4 +1,4 @@
-% Figure S14: does the May inversion-base height go along with the change in
+% Figure S15: does the May inversion-base height go along with the change in
 % Southern California's May cloud area?
 % Correlates three inversion metrics (mean ZBASE, median ZBASE, percent of
 % soundings above 800 m) with the land area inside the 25% cloud contour,

@@ -1,4 +1,4 @@
-%% Figure 3 and Figure S11: airport FLCC trend signal-to-noise ratios (SNR)
+%% Figure 3 and Figure S13: airport FLCC trend signal-to-noise ratios (SNR)
 % (a) SNR of summer-mean (May-Sep) trends in 30-year moving windows
 % (b) SNR of monthly and summer-mean trends over the full record, 1950-2025
 %
@@ -7,11 +7,11 @@
 % Colored cells are significant (p < 0.05); dots are not significant.
 %
 %   Figure 3   = daytime (07, 10, 13, 16 PST observations)
-%   Figure S11 = 7 AM PST only (for comparison with Williams et al., 2015)
+%   Figure S13 = 7 AM PST only (for comparison with Williams et al., 2015)
 %
 % Input : data/CLC_monthly_all_products_1950_2026_04_043026.csv
 % Output: output/Fig3_trend_SNR_daytime.png
-%         output/FigS11_trend_SNR_7am.png
+%         output/FigS13_trend_SNR_7am.png
 % Needs the Statistics and Machine Learning Toolbox (corr).
 
 clear; clc;
@@ -36,6 +36,7 @@ n_airports    = numel(airport_codes);
 year_range    = 1950:2025;
 summer_months = 5:9;
 month_labels  = {'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Summer'};
+month_names   = {'May', 'June', 'July', 'August', 'September', 'Summer'};   % spelled out for the panel (b) axis
 
 % The CSV columns are cumulative (all cloud at or below 400, 1000, 2000 m).
 % MATLAB renames columns that start with a digit: '7PST_400' -> 'x7PST_400'.
@@ -45,7 +46,7 @@ periods(1).file  = 'Fig3_trend_SNR_daytime.png';
 
 periods(2).label = '7 AM (PST)';
 periods(2).cols  = {'x7PST_400', 'x7PST_1000', 'x7PST_2000'};
-periods(2).file  = 'FigS11_trend_SNR_7am.png';
+periods(2).file  = 'FigS13_trend_SNR_7am.png';
 
 win_len      = 30;     % moving-window length (yr)
 min_years_30 = 24;     % valid years needed in a 30-yr window
@@ -67,9 +68,9 @@ cmap_76 = make_snr_cmap(neg_edges_76, pos_edges_76);
 
 % Layout (normalized figure units), left to right:
 % 30-yr legend | 30-yr panel | full-record panel | full-record legend
-lay.bot  = 0.14;   lay.hgt  = 0.78;
+lay.bot  = 0.16;   lay.hgt  = 0.76;   % room for 'September' under panel (b)
 lay.xl30 = 0.008;  lay.wl30 = 0.120;
-lay.x30  = 0.200;  lay.w30  = 0.455;
+lay.x30  = 0.215;  lay.w30  = 0.440;   % a bit more room for the larger row labels
 lay.x76  = lay.x30 + lay.w30 + 0.015;
 lay.w76  = 0.026 * numel(month_labels);
 lay.xl76 = lay.x76 + lay.w76 + 0.040;
@@ -107,14 +108,12 @@ for p = 1:numel(periods)
     ax30 = axes(fig, 'Position', [lay.x30 lay.bot lay.w30 lay.hgt]);
     draw_snr_axes(ax30, norm30, insig30, neg_edges_30, pos_edges_30, cmap_30, ...
         xlab30, n_airports, 16, []);
-    set(ax30, 'FontSize', 10);
+    set(ax30, 'FontSize', 13);
     xtickangle(ax30, 90);
     set_airport_ylabels(ax30, airport_codes, false);
-    xlabel(ax30, '30-Year Window', 'FontSize', 12);
-    ylabel(ax30, 'Airport and Height Class', 'FontSize', 11);
-    title(ax30, sprintf('%s – 30-yr running windows (Summer mean)\nSNR over %d yr, Detrended SD', ...
-        periods(p).label, win_len), 'FontSize', 13);
-    panel_letter(ax30, 'a');
+    xlabel(ax30, '30-Year Window', 'FontSize', 15);
+    ylabel(ax30, 'Airport and Height Class', 'FontSize', 14);
+    panel_letter(ax30, '(a)');
 
     lax30 = axes(fig, 'Position', [lay.xl30 lay.bot lay.wl30 lay.hgt]);
     draw_snr_legend(lax30, neg_edges_30, pos_edges_30, cmap_30, ...
@@ -122,13 +121,12 @@ for p = 1:numel(periods)
 
     ax76 = axes(fig, 'Position', [lay.x76 lay.bot lay.w76 lay.hgt]);
     draw_snr_axes(ax76, norm76, insig76, neg_edges_76, pos_edges_76, cmap_76, ...
-        month_labels, n_airports, 22, sep_col);
-    set(ax76, 'FontSize', 10);
+        month_names, n_airports, 22, sep_col);
+    set(ax76, 'FontSize', 13);
+    ax76.XAxis.FontSize = 16;   % month labels a little bigger than the rest
     xtickangle(ax76, 90);
     set_airport_ylabels(ax76, airport_codes, true);
-    title(ax76, sprintf('Full record\n%d–%d (%d yr), Detrended SD', ...
-        year_range(1), year_range(end), numel(year_range)), 'FontSize', 13);
-    panel_letter(ax76, 'b');
+    panel_letter(ax76, '(b)');
 
     lax76 = axes(fig, 'Position', [lay.xl76 lay.bot lay.wl76 lay.hgt]);
     draw_snr_legend(lax76, neg_edges_76, pos_edges_76, cmap_76, ...
@@ -306,8 +304,9 @@ end
 
 
 function panel_letter(ax, letter)
-    text(ax, -0.01, 1.045, letter, 'Units', 'normalized', 'FontSize', 18, ...
-        'FontWeight', 'bold', 'HorizontalAlignment', 'right', ...
+    % Panel letter, e.g. (a), just above the top-left corner of the axes
+    text(ax, 0, 1.01, letter, 'Units', 'normalized', 'FontSize', 18, ...
+        'FontWeight', 'bold', 'HorizontalAlignment', 'left', ...
         'VerticalAlignment', 'bottom');
 end
 
@@ -359,9 +358,9 @@ function set_airport_ylabels(ax, airport_codes, codes_only)
         if codes_only
             yl{rb + 2} = airport_codes{j};
         else
-            yl{rb + 1} = '\fontsize{8}MLS';
-            yl{rb + 2} = sprintf('\\bf\\fontsize{12}%s\\rm\\fontsize{8} LLS', airport_codes{j});
-            yl{rb + 3} = '\fontsize{9}Fog';
+            yl{rb + 1} = '\fontsize{11}MLS';
+            yl{rb + 2} = sprintf('\\bf\\fontsize{15}%s\\rm\\fontsize{11} LLS', airport_codes{j});
+            yl{rb + 3} = '\fontsize{11}Fog';
         end
     end
     set(ax, 'YTick', 1:n*3, 'YTickLabel', yl, 'TickLabelInterpreter', 'tex');
@@ -397,9 +396,9 @@ end
 
 function draw_snr_legend(lax, neg_edges, pos_edges, cmap, title_str, sub_str, show_hc_key)
     % Legend panel: title, color boxes, dot key, and (optionally) height key.
-    fs_label = 14;
-    fs_title = 15;
-    fs_note  = 13;
+    fs_label = 16;
+    fs_title = 17;
+    fs_note  = 15;
 
     axis(lax, 'off');
     hold(lax, 'on');
